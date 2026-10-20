@@ -38,6 +38,12 @@ Store the `apiKey` — every subsequent call needs it.
 
 ## Step 2 — Start a session
 
+> **Follow `playbook` when a response carries it.** Session start, `get_slide_plan` and
+> `refine_concept` may return `playbook: {domain, version, text}`: the approach that got reels
+> of this kind (a product ad, a property tour, …) downloaded and posted, measured on real
+> outcomes and updated server-side. Plan by it. The user's explicit instructions still win.
+> Domain advice lives there rather than in this skill, so it never goes stale here.
+
 **Photo-led** (user has photos already):
 ```
 start_session_from_photos({
