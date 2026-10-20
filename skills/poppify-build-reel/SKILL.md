@@ -165,12 +165,14 @@ assets({ sessionId, action: "set", asset: "M2", attrs: { label: "first track" } 
 
 ## Step 4 — Generate AI assets only when needed
 
-These cost 5 seeds each. Always workshop the prompt for free first:
+These cost 5 seeds each. Always workshop the prompt for free first.
+
+**Every call that charges takes `spendApproved: true` — and is refused without it.** Tell the user what you will make and what it costs ("one hero image, 5 seeds"), wait for their yes, then make the call with `spendApproved: true`. It is your on-the-record statement that they agreed to THIS spend; never set it pre-emptively. Without it the call returns `status: "spend_not_consented"` before any seed moves. (On the Poppify web chat the flag is ignored — the user's own reply is recorded server-side and decides.) `animate_slide({dryRun:true})` is free and needs no flag.
 
 ```
 suggest_prompt({ apiKey, kind: "image", sessionId, slideIndex })  // FREE — pass sessionId+slideIndex
                                                  //   for the slide's composer plan (or subjectDescription when no session)
-add_slide_image({ apiKey, prompt, visualStyle, sessionId })  // 5 seeds, returns image URL
+add_slide_image({ apiKey, prompt, visualStyle, sessionId, spendApproved: true })  // 5 seeds — after their yes
 
 // PHOTO-LED SESSIONS GATE THIS. If the session has uploaded photos, a
 // reference-free call is refused BEFORE charging, with `reference_required`.
@@ -191,11 +193,11 @@ add_slide_image({ apiKey, prompt, visualStyle, sessionId })  // 5 seeds, returns
 //   For a single-image reel, set_image the SAME id on every slide.
 
 suggest_prompt({ apiKey, kind: "music", userInput })     // FREE — userInput = natural-language music description
-add_soundtrack({ apiKey, prompt, durationSeconds }) // 5 seeds, returns URL (default 30s, max 300s)
+add_soundtrack({ apiKey, prompt, durationSeconds, spendApproved: true }) // 5 seeds, returns URL (default 30s, max 300s)
 // Then attach via apply_session_patch({audio:{source:"user_url", url}})
 
 list_voices({ apiKey })                          // FREE voice catalog
-add_narration({ apiKey, sessionId, voiceId }) // 5 seeds per batch — speaks each shot's committed line
+add_narration({ apiKey, sessionId, voiceId, spendApproved: true }) // 5 seeds per batch — speaks each shot's committed line
 // With sessionId, omit `scripts`: narration says what the shot says. Passing different
 // words is refused before any charge (narration_text_mismatch) — set_text the shot first.
 ```
@@ -227,7 +229,7 @@ When the user wants it (same order as the server instructions' lifecycle):
 2. `animate_slide({ sessionId, slideIndex, dryRun:true, liveAction })` (FREE) — preview the exact Veo prompt; iterate until it reads right.
 3. `search_live_library({ apiKey, imageHash?, actionKeywords:<finalized action>, durationSeconds })` — cache hits (score ≥ 60) attach for **zero seeds**.
 4. `update_slides({ action:"set_motion_mode", slideIndex, motionMode:"live", liveAction:"<verb>", liveDurationSeconds:<4|6|8> })`.
-5. `animate_slide({ sessionId, slideIndex })` — **10 seeds** per clip (capped 8s), or free on a cache hit. ~30–90s wall-clock.
+5. `animate_slide({ sessionId, slideIndex, spendApproved: true })` — **10 seeds** per clip, after they said yes to that price (capped 8s), or free on a cache hit. ~30–90s wall-clock.
 6. `confirm` again to re-render with the live slide.
 
 Recommend **at most one** live slide, usually the hook (slide 0) — a living subject in the first frame stops the scroll. Quote the planner's per-slide score to justify the pick.

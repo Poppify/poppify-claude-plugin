@@ -61,6 +61,12 @@ If `resolvedUrl` is populated but audio still missing in the MP4: open `poppify-
 
 If the wrong LINE came out large (editorial / lower_third), set `heroLine` on that slide in `apply_session_patch({slides:[{index, text, heroLine}]})`; the deck view shows which line renders large (`large:Ln/m`).
 
+### "A paid call came back `spend_not_consented`"
+
+**Root cause**: the server holds every seed-spending call (`add_slide_image`, `add_soundtrack`, `add_narration`, `animate_slide`, `add_text_card` with `backgroundPrompt`) until the user's approval is on record. On third-party clients that record is `spendApproved: true` on the call; nothing was charged.
+
+**Action**: tell the user what you want to make and what it costs, wait for their yes, then re-call with `spendApproved: true`. Do not set it to get past the refusal without asking — it states that they agreed. A plan recorded with `apply_session_patch({plan:{approvedSeeds, steps}})` also counts, within its total.
+
 ### "Render failed / seeds charged but no video"
 
 **Action**:

@@ -37,7 +37,7 @@ The full recipe, in order:
 3. **`update_slides({action:"set_motion_mode", slideIndex, motionMode:"live", liveAction, endFrameUri, liveDurationSeconds: 8})`** — pass 8 explicitly: the current provider (Veo 3.1 Lite) REJECTS `lastFrame` at 4s/6s with `400 INVALID_ARGUMENT ("use case not supported")`; 8 is the only working bucket for bridged renders.
 4. **`animate_slide({dryRun:true, ...})`** (free preview) — reference only in this mode. The auto prompt is single-frame style (camera move + slow-motion suffix); do NOT ship it for a bridged render.
 5. **Author the journey `overridePrompt`** (template below).
-6. **`search_live_library`** (bridged renders cache in their own slot) → **`animate_slide({sessionId, slideIndex, overridePrompt})`**.
+6. **`search_live_library`** (bridged renders cache in their own slot) → **`animate_slide({sessionId, slideIndex, overridePrompt, spendApproved: true})`** (10 seeds — only after the user said yes to that price).
 
 ### The journey overridePrompt template
 
