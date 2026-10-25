@@ -14,8 +14,10 @@ Two distinct modes with DIFFERENT prompting rules:
 
 ## 1. When to use live motion at all
 
-- OPTIONAL per-slide upgrade (10 seeds/clip), never blanket-applied. ≤1 live slide per reel, usually the hook.
-- Render the cinematic baseline FIRST, let the user review, then offer the upgrade (see `poppify-build-reel` Step 6).
+- 10 seeds/clip, never blanket-applied.
+- **On a reel that SELLS something** (product, local business, app promo, brand identity) the moving treatment is the RECOMMENDATION: offer it first with its price, the 1-seed stills render second. `confirm` refuses with `motion_decision_unrecorded` until the choice is on record — so "baseline first, offer live after" IS the refusal here. **On any other reel** render the cinematic baseline first, let the user review, then offer the upgrade (see `poppify-build-reel` Step 6).
+- If a response carries a **`stitchOffer` / `stitchTheirPhotos`**, that is the offer: ONE take of their photos cut 2–5 ways for the same 10 seeds — not one clip per shot. Quote it verbatim; do not shrink it to "+10 seeds on shot 1". Otherwise ≤1 live slide per reel, usually the hook.
+- On a live slide the clip supplies **ALL** the motion, camera included — no FFmpeg camera move is layered on it. Put any camera move in the prompt.
 - `search_live_library` before generating — cache hits are free.
 
 ## 2. Plain i2v action prompting (no end frame)
@@ -141,4 +143,4 @@ How that changes planning:
 - **A video-only provider degrades cleanly.** Seedance and Kling emit no audio stream, so those slides fall back to the ElevenLabs path untouched.
 - The 10 seeds cover the clip whether or not you use its audio — there is no separate audio charge.
 
-For the wider reel flow (baseline first, upsell rules, layered camera), see `poppify-build-reel`. For verifying the finished clip/reel, see `poppify-render-debug`.
+For the wider reel flow (which treatment leads, the consent gate, stitch offers), see `poppify-build-reel`. For verifying the finished clip/reel, see `poppify-render-debug`.

@@ -1,10 +1,10 @@
 # Poppify — AI Reels Maker & Video Generator (MCP Server + Claude Code Plugin)
 
-> **Make reels worth sharing, from inside Claude.** The AI video generator and reels maker for Instagram, TikTok, YouTube Shorts and Facebook. Give it 1–10 photos or just a topic and get back a captioned 9:16 reel — **Live Motion** that animates the subject inside a still, AI-generated scenes you don't already have, cinematic camera moves, AI voiceover and music, assembled into one edit and published to your channels. **$0.06 base render. 50 free seeds on signup, up to 150 once you connect a social account. No subscription.**
+> **Make reels worth sharing, from inside Claude.** The AI video generator and reels maker for Instagram, TikTok, YouTube Shorts and Facebook. Give it 1–10 photos or just a topic and get back a captioned 9:16 reel — **Live Motion** that animates the subject inside a still, AI-generated scenes you don't already have, cinematic camera moves, AI voiceover and music, assembled into one edit and published to your channels. **$0.06 base render. 50 free seeds on signup, +25 per connected social account (4 platforms → up to 150). No subscription.**
 
 ### What you can make
 
-- **Live Motion** — image-to-video animates the subject inside a still (breath, blink, a turn of the head) while the camera move layers on top. ~10 seeds; cache hits are free.
+- **Live Motion** — image-to-video animates the subject inside a still (breath, blink, a turn of the head). On a live slide the clip supplies ALL the motion, camera included — put any camera move in the prompt; still slides keep their cinematic camera motion. ~10 seeds; cache hits are free.
 - **Images & shots** — generate the scenes you don't already have, or build the reel around your own photos.
 - **Music & voiceover** — a soundtrack and AI narration, mixed with ducking and start-cue alignment.
 - **The edit** — frames, captions, music and voice assembled into one reel. This is the step that makes a reel rather than a pile of assets.
@@ -53,7 +53,7 @@ In Claude Code:
 
 That's it. After install:
 
-1. `register()` (optionally `{ label: "claude" }`) mints a wallet and returns an `apiKey` + a `signupBonusUrl` (50 free seeds, up to 150 after connecting a social account — claim before paying).
+1. `register()` (optionally `{ label: "claude" }`) mints a wallet and returns an `apiKey` + a `signupBonusUrl` (50 free seeds, +25 per connected social account across 4 platforms → up to 150 — claim before paying).
 2. Use the `poppify-build-reel` skill (Claude will auto-invoke when you ask it to "make a reel") to drive the rest.
 
 ## What does it cost?
@@ -64,9 +64,9 @@ That's it. After install:
 - **`add_slide_image`** (Gemini): 5 seeds per image
 - **`add_soundtrack`** (ElevenLabs Music): 5 seeds per track
 - **`add_narration`** (ElevenLabs Voice): 5 seeds per batch
-- **`animate_slide`** (image-to-video, OPTIONAL): 10 seeds per live clip. Animates the subject *inside* a still (blink, breath, micro-gesture) while the FFmpeg camera motion layers on top. A per-slide upgrade applied **after** you review the cinematic baseline — never by default. Cache hits via `search_live_library` are free.
+- **`animate_slide`** (image-to-video): 10 seeds per live clip. Animates the subject *inside* a still (blink, breath, micro-gesture); on a live slide the clip supplies ALL the motion, camera included — no FFmpeg camera move is layered on it. On a **selling** reel (product, local business, app promo, brand identity) the moving treatment is the RECOMMENDATION, offered first with its price, and the 1-seed stills render is the cheaper alternative — `confirm` refuses with `motion_decision_unrecorded` until the choice is on record. On any other reel it stays an optional upgrade after the baseline. Cache hits via `search_live_library` are free.
 
-Seeds are sold at $5.99 for 100 seeds (standard pack) or $0.50 for 5 seeds (mini trial pack). 50 seeds are granted free on signup, and up to 150 once you connect a social account.
+Seeds are sold at $5.99 for 100 seeds (standard pack) or $0.50 for 5 seeds (mini trial pack). 50 seeds are granted free on signup, plus 25 for each connected social account across 4 platforms — 150 in total, not 150 for one account.
 
 ## Generation as a workflow step
 

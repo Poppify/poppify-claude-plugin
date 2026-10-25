@@ -11,7 +11,7 @@ Find the symptom that matches, then take the suggested action. Most root causes 
 
 ### "The live-motion slide has no sound"
 
-**Most likely**: the clip genuinely has no audio stream. Veo 3.1 always generates audio, but **Seedance and Kling are video-only** — check which provider rendered it (`set_model` / `get_capabilities.live_motion.availableModels`). A video-only provider falls back to the ElevenLabs path, so that slide is silent unless you attach narration.
+**Most likely**: the clip genuinely has no audio stream. Veo 3.1 always generates audio, but **Seedance and Kling are video-only** — check which provider rendered it (`set_model` / `get_capabilities.pricing.live_motion.availableModels`). A video-only provider falls back to the ElevenLabs path, so that slide is silent unless you attach narration.
 
 **Also check**: in a same-image run, several slides share one clip at different offsets and the audio is taken **once**, from the slide that starts the run. Later slides in that run are silent by design.
 
@@ -93,7 +93,7 @@ If `videoUrl` returned but the URL doesn't open: the URL has expired and Poppify
 
 **Most likely**: slide length is driven by text length OR an explicit per-slide duration. A reel shorter than expected means the slides have too little text and no explicit duration.
 
-**Action**: two levers — write more text on the short slides (`update_slides({action:"set_text", newText:"longer text"})`), OR set an explicit hold with `update_slides({action:"set_duration", slideIndex, duration:N})` (2–15s, works on ANY slide, overrides the text-length formula). There's no session-level duration knob. Note: **voiceover audio and rendered live-motion clips always play in full** — they're media floors, never scaled down.
+**Action**: two levers — write more text on the short slides (`update_slides({action:"set_text", newText:"longer text"})`), OR set an explicit hold with `update_slides({action:"set_duration", slideIndex, duration:N})` (2–15s captioned, 0.5–15s uncaptioned; works on ANY slide, overrides the text-length formula). There's no session-level duration knob. Note: **voiceover audio is an unconditional floor** and is never scaled down; a live clip plays in full BY DEFAULT but an explicit `set_duration` deliberately trims it. And a still cannot simply be held: past ~6s `confirm` refuses with `still_held_too_long` — add shots rather than stretching one picture.
 
 ### "The live-motion / morph clip is cut short" (e.g. an 8s Veo clip only plays ~2s)
 
@@ -121,9 +121,12 @@ If still nothing > score 40: fall through to `add_slide_image` (5 seeds). Worksh
 
 **Action**: for a reel where one image carries all slides, use ONE session-wide `videoEffect` (e.g. `push_in`) and set `continuousEffect: true` (default `false` — you must set it) — the renderer then makes a single continuous camera move across the whole reel via a global frame offset. Variety comes from the changing captions, not from per-slide motion. Only assign per-slide effects when slides have *different* images.
 
-### "confirm() refuses: slides_missing_images / asset_rules_violated / deck_half_written"
+### "confirm() refuses: slides_missing_images / asset_rules_violated / deck_half_written / still_held_too_long / motion_decision_unrecorded"
 
 These refusals happen BEFORE any seed is charged, and each names the shots involved.
+
+- **`still_held_too_long`** — a still is held past ~6s (a still may run as long as its caption needs to be read, plus at most 6s beyond; live clips are exempt). Split the time across more shots instead of stretching one picture. Only if the user actually asked for a long hold: `confirm({ longHoldsIntended: true })`.
+- **`motion_decision_unrecorded`** — a reel that sells something is about to ship as stills with nothing moving, and nothing on record says the USER chose that. Its `question` is keyed `1` (stills, 1 seed) / `2` (live take, +10 seeds) and sets `noDefault`, so a bare "yes" is not an answer. Put both options and both prices to them; third-party clients record a decline as `confirm({ liveMotionDeclined: true })`, never in the same turn they ask.
 
 - **`slides_missing_images`** — the named shots have no visual of their own. Remove the extra beats (`update_slides({action:"remove"})`), or place one of their photos / a library image by id (`update_slides({action:"set_image", slideIndex, asset:"P2"})`). Generating is one option, not the first.
 - **`asset_rules_violated`** — the deck breaks something the user already decided (a pinned cover moved, text on a `caption:none` shot, a reference-only or rejected asset placed). The message says which; fix the deck, don't loosen the decision without asking them.
@@ -131,9 +134,11 @@ These refusals happen BEFORE any seed is charged, and each names the shots invol
 
 ### "Live motion didn't apply / subject isn't moving"
 
-**Most likely**: `animate_slide` was never called, or the slide's `motionMode` wasn't set to `live` first. Live motion is a deliberate 2-step upgrade, not a default.
+**FIRST, check whose footage it is.** If the shot plays a video the USER uploaded, it is already moving and there is nothing to animate — `animate_slide` refuses with `already_their_footage` rather than spend 10 seeds replacing their own footage. `get_result` reports `slidesPlayingTheirOwnFootage` separately from `slidesAnimated`, and `get_slide_plan` gives `clipSource` per shot. **Never describe a user's own clip as Live Motion** — a user who declined the upgrade was once told her reel contained "2 plans animés en Live Motion".
 
-**Action**: `update_slides({action:"set_motion_mode", slideIndex, motionMode:"live", liveAction:"<verb>"})` THEN `animate_slide({sessionId, slideIndex})` (10 seeds, or free on a `search_live_library` cache hit ≥ 60). Confirm the cinematic baseline was rendered and reviewed first — live motion is offered only after that.
+**Otherwise most likely**: `animate_slide` was never called, or the slide's `motionMode` wasn't set to `live` first.
+
+**Action**: `update_slides({action:"set_motion_mode", slideIndex, motionMode:"live", liveAction:"<verb>"})` THEN `animate_slide({sessionId, slideIndex})` (10 seeds, or free on a `search_live_library` cache hit ≥ 60). On a selling reel this is the RECOMMENDATION and comes before the stills render, not after a baseline — see `poppify-build-reel` Step 6.
 
 ## When to file feedback
 

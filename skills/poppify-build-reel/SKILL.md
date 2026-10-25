@@ -1,6 +1,6 @@
 ---
 name: poppify-build-reel
-description: Canonical photo-led / topic-led flow for the Poppify MCP. Use whenever the user wants: a reel, short video, vertical video, Instagram reel, TikTok video, TikTok, YouTube Short, YouTube Shorts, Facebook reel, FB reel, 15-second video, 30-second video, 60-second video, photo slideshow, photo to video, animate photos, photo animation, slideshow video, social media video, content for social, brand video, product reel, ad creative for social, before/after reel, transformation video, story reel, hook video, or any vertical short-form video for IG/TikTok/YT/FB. Covers the free customization loop and the single paid confirm step. Base render = 1 seed (~$0.06). 50 free seeds on signup, up to 150 after connecting a social account. Use poppify-troubleshoot if the render comes out wrong; poppify-render-debug to verify the finished MP4.
+description: Canonical photo-led / topic-led flow for the Poppify MCP. Use whenever the user wants: a reel, short video, vertical video, Instagram reel, TikTok video, TikTok, YouTube Short, YouTube Shorts, Facebook reel, FB reel, 15-second video, 30-second video, 60-second video, photo slideshow, photo to video, animate photos, photo animation, slideshow video, social media video, content for social, brand video, product reel, ad creative for social, before/after reel, transformation video, story reel, hook video, or any vertical short-form video for IG/TikTok/YT/FB. Covers the free customization loop and the single paid confirm step. Base render = 1 seed (~$0.06). 50 free seeds on signup, +25 per connected social account across 4 platforms (up to 150). Use poppify-troubleshoot if the render comes out wrong; poppify-render-debug to verify the finished MP4.
 ---
 
 # Building a Poppify reel — the canonical flow
@@ -32,7 +32,7 @@ If the user hasn't registered yet:
 register()                       // optional: { label: "claude" } for provenance
 ```
 
-Returns `apiKey` and `signupBonusUrl`. **Surface the signupBonusUrl** — opening it and signing in with Google grants 50 free seeds — and connecting a social account earns up to 150 total (≈ 50 base renders, or ~3 fully-loaded reels WITH AI image + AI music + AI voiceover at ~16 seeds each). Don't ask the user to pay before they've claimed this.
+Returns `apiKey` and `signupBonusUrl`. **Surface the signupBonusUrl** — opening it and signing in with Google grants 50 free seeds — and connecting social accounts earns +25 each across 4 platforms, 150 in total (≈ 50 base renders, or ~3 fully-loaded reels WITH AI image + AI music + AI voiceover at ~16 seeds each). Don't ask the user to pay before they've claimed this.
 
 Store the `apiKey` — every subsequent call needs it.
 
@@ -48,12 +48,16 @@ Store the `apiKey` — every subsequent call needs it.
 ```
 start_session_from_photos({
   apiKey,
+  userWords: "...",         // REQUIRED — their brief VERBATIM, never re-worded. See below.
   photos: [...],            // data: URLs or http(s) URLs, 1–10
   goal: "educate" | "sell" | "connect" | "prove" | "entertain",
   audience: "...",          // optional but biases narrative meaningfully
   theme: "...",             // optional free-text intent
   platform: "instagram" | "tiktok" | "youtube_shorts" | "facebook",
-  aspectRatio: "9:16" | "16:9"   // OPTIONAL — otherwise the photos decide. See below.
+  aspectRatio: "9:16" | "16:9",  // OPTIONAL — otherwise the photos decide. See below.
+  aspectRatioFromUser: true,     // ONLY when THEY asked for it. Never a default.
+  motionDecision: "live" | "cinematic",    // ONLY when their words say
+  narrationDecision: "spoken" | "silent"   // ONLY when their words say
 })
 ```
 
@@ -63,10 +67,22 @@ Returns: slides[] (each with `copy` — the shot's ONE committed line), caption,
 
 **Topic-led** (no photos, brand or topic input):
 ```
-start_session_from_topic({ apiKey, topic, audience, goal, aspectRatio })
+start_session_from_topic({ apiKey, userWords, topic, audience, goal, aspectRatio })
+// `userWords` is REQUIRED here too — see below.
 // NOTE: no `platform` here — the topic schema does not declare it, so it is
 // silently dropped. Only start_session_from_photos accepts it.
 ```
+
+> **`userWords` is REQUIRED on both entry calls, and it is their message verbatim.**
+> `topic` / `theme` is your paraphrase, and the paraphrase is where constraints die. The
+> server reads `userWords` — not the paraphrase — for the stated runtime, for whether this
+> reel sells something, and for a claimed attachment. Omitting it fails schema validation;
+> re-wording it loses the brief to every step after it. Paste what they wrote.
+>
+> If their brief says images were supplied and none arrived, the session is refused with
+> `attachment_claimed_but_missing` BEFORE it exists. Ask for the image — do not generate a
+> stand-in from the text, and do not strip the claim out of `userWords` without telling them
+> the visuals will be approximations.
 
 **Aspect ratio is a SESSION property.** Photo-led sessions take it from the photos
 (landscape photos → 16:9) unless you pass `aspectRatio`; topic-led sessions default to
@@ -83,7 +99,7 @@ Returns 5 concept options. Pick one with `refine_concept`. **A topic-led session
 
 Before generating anything, ask whether **one image can carry the whole reel**. For a single-subject / hero / cinematic reel (recipe `visualType: "hero_image"`), it usually can — the camera motion and the changing captions ARE the variety; the image stays the star. Generating four images for four beats is the wrong default — it costs 4× the seeds AND drifts the subject's identity across slides.
 
-- **One image across all beats** (recommended for single-subject reels): `add_slide_image` once, then `set_image` the SAME asset id on every slide. Keep ONE `videoEffect` + `continuousEffect` on so the camera makes one continuous move (see Gotchas). 5 seeds total for imagery.
+- **One image across all beats** — the 1-seed ALTERNATIVE, not the recommendation: `add_slide_image` once, then `set_image` the SAME asset id on every slide. Keep ONE `videoEffect` + `continuousEffect` on so the camera makes one continuous move (see Gotchas). 5 seeds total for imagery. When every shot is the same upload the server offers a take generated FROM that photo, cut 2–5 ways, for 10 seeds — on a selling reel lead with that and keep the continuous camera move as the cheaper option. Measured: single-photo reels were downloaded 35% of the time against 62% for two or more.
 - **One image per beat** (only when beats are genuinely distinct scenes — before/after, multi-step, comparison): generate/search per slide. N × 5 seeds.
 
 ## Step 3 — Refine (FREE, unlimited iteration)
@@ -110,8 +126,9 @@ apply_session_patch({
   videoEffect: "push_in",                  // session-wide motion (canonical: push_in, pull_out, lateral_pan, vertical_pan, focus_pull, epic_parallax, static)
   audioMood: "uplifting",
   // NOTE: no SESSION-level `duration` knob. Per-slide length is resolved as:
-  // media floors (voiceover audio + a rendered live-motion clip) ALWAYS play in
-  // full; then explicit set_duration (any slide, capped 2–15s) or the length
+  // voiceover audio ALWAYS plays in full; a live clip plays in full BY DEFAULT
+  // but an explicit set_duration deliberately trims it. Then set_duration (any
+  // slide, capped 2–15s captioned / 0.5–15s uncaptioned) or the length
   // of the shot's committed line (slides[].copy, drawn or not) drive the rest;
   // 4s for a deliberately wordless shot. To change runtime: rewrite lines, use
   // set_duration on any slide, or add/remove slides.
@@ -204,6 +221,16 @@ add_narration({ apiKey, sessionId, voiceId, spendApproved: true }) // 5 seeds pe
 
 ## Step 5 — Verify, then confirm
 
+> **Read the render manifest's `contradictions` before you quote a price.** `blocking` ones
+> refuse the render and name the fix. `notice` ones do not block but require you to SAY
+> something first — in particular **`fewer_shots_than_scenes`**: they described N scenes and
+> the deck has fewer. Condensing is often right (their photos ran out, two scenes are one
+> shot), but say so and say why in one line BEFORE rendering, and if it is short of their own
+> media ask for the missing photos by number. A reel that quietly drops a third of someone's
+> storyboard reads as the product ignoring them. The other codes: `script_reaches_nobody`,
+> `slide_has_no_image`, `requested_runtime_ignored`, `caption_style_draws_nothing`,
+> `stored_duration_stale` (quote the projection, never the stored value).
+
 Use `get_result({ sessionId })` to see the seed total — pre-confirm it returns the exact price breakdown. **Render only when the user asked for it in this message, or said yes to the price you just quoted.** A correction, a question or a complaint is never a go-ahead: fix or answer it, say in one line what changed, and ask "Render now? (1 seed)". If they said "don't render", don't end your reply by inviting one either. Then:
 
 ```
@@ -218,9 +245,20 @@ get_result({ sessionId, apiKey })
 
 When `status === "complete"`, you get a `videoUrl` (signed GCS URL, valid ~7 days — `videoUrlExpiresAtIso` in the response has the exact expiry). Hand it to the user right away and tell them to save it before it expires; on shell clients also `curl` a local copy as the durable backup. Don't tell the user "we emailed it" — Poppify does not email rendered reels; the URL is the only delivery surface.
 
-## Step 6 — OPTIONAL: Live Motion (a per-slide upgrade, only AFTER baseline review)
+## Step 6 — Live Motion (the RECOMMENDATION on a selling reel; an upgrade on everything else)
 
-Live Motion animates the **subject inside a still** (blink, breath, micro-gesture, a small action) using image-to-video, while the FFmpeg camera motion layers on top. It is an OPTIONAL upgrade, NOT a default — the flow is **render the cinematic baseline → user reviews → optionally upgrade selected slides to live**. Never apply it before the user has seen the cinematic render; you'd risk burning seeds on a reel they might already love.
+Live Motion animates the **subject inside a still** (blink, breath, micro-gesture, a small action) using image-to-video. On a live slide the clip supplies **ALL** the motion, camera included — the renderer applies no FFmpeg camera move to it, because zoompan over an already-moving clip over-zooms and discards its composition. Put any camera move in the prompt; still slides keep their cinematic motion.
+
+**Which treatment you offer FIRST depends on the reel's job, and the server decides, not you.**
+
+- **A reel that SELLS something** — a product, a local business, an app, a brand — leads with the MOVING treatment. Quote it first *with its price*, and offer the 1-seed stills render second, as the cheaper alternative. `confirm` **refuses before charging** with `motion_decision_unrecorded` until either a live clip is on the deck or the user has been offered live motion and said no. Do not plan to "render the baseline and offer live after" here: that is the refusal.
+- **Any other reel** — explainer, personal, story — keeps the old shape: cinematic baseline first, user reviews, then offer the upgrade on the slides that earn it.
+
+You do not have to classify this yourself. Read the `nextSteps` block on any session response: when the recommended tool is `animate_slide` or `suggest_live_action` and its `why` says the reel sells something, that is a selling reel and the order is already decided.
+
+### Answering the refusal
+
+`motion_decision_unrecorded` returns a `question` block whose options are keyed **`1`** (ship the stills, 1 seed) and **`2`** (make the live take, +10 seeds). It sets `noDefault`, so **a bare "yes" is not read as an answer** — the question is re-asked. Put both options and both prices to the user in one line and relay their key, or a phrase that names a side ("camera motion is fine", "do the live take"). On the Poppify chat their reply is read server-side. On a third-party client, record a decline as `confirm({ liveMotionDeclined: true })` — your statement, on the record, that they chose camera motion — and **never in the same turn you ask**.
 
 > **For before/after transformations (`endFrameUri` first/last-frame interpolation), invoke the `poppify-live-motion` skill first** — bridged renders need a composition-locked end frame and an authored journey `overridePrompt`; the auto prompt is wrong for that mode.
 
@@ -232,7 +270,15 @@ When the user wants it (same order as the server instructions' lifecycle):
 5. `animate_slide({ sessionId, slideIndex, spendApproved: true })` — **10 seeds** per clip, after they said yes to that price (capped 8s), or free on a cache hit. ~30–90s wall-clock.
 6. `confirm` again to re-render with the live slide.
 
-Recommend **at most one** live slide, usually the hook (slide 0) — a living subject in the first frame stops the scroll. Quote the planner's per-slide score to justify the pick.
+### One take cut N ways beats N clips
+
+If a session response or `suggest_live_action` carries a **`stitchTheirPhotos` / `stitchOffer`**, THAT is the offer: one continuous take of their subject cut 2–5 ways — real footage — for the same **10 seeds**, not one clip per shot at 10 seeds each. Quote its `headline` and `pitch` verbatim and do not shrink it to "+10 seeds on shot 1"; an offer you paraphrase is an offer the user never got. The single-hook upgrade is the fallback rung, not the headline.
+
+Absent a stitch offer, recommend **at most one** live slide, usually the hook (slide 0) — a living subject in the first frame stops the scroll. Quote the planner's per-slide score to justify the pick.
+
+### Close the turn on the render offer
+
+After a paid clip lands, `animate_slide`'s own `nextStep` says to end the turn on `confirm({sessionId})` **with the price in it** — 1 seed on top of the 10 the clip just cost. Do not end on "how does the movement feel?" or any other bare aesthetic question: the measured failure is 10 seeds spent and no reel.
 
 ## Step 7 — OPTIONAL: publish or schedule (linked accounts only)
 
@@ -268,9 +314,9 @@ an audience cannot. If you find yourself calling this repeatedly and getting
 - **Don't burn seeds on text-heavy slides.** Gemini Imagen garbles literal text (terminal frames, install commands, stat callouts). For those call `add_text_card({apiKey, sessionId, slideIndex, text})` — server-side, ZERO seeds, works in every client including shell-less ones. Only when the design needs pixel control (terminal frame, multi-line code) fall back to the local render in the **`poppify-text-card`** skill.
 - **Single-image reel → ONE continuous camera move.** When one image carries all slides, keep a SINGLE `videoEffect` and set `continuousEffect: true` (default `false` — you must set it). The renderer then makes one continuous move across the whole reel via a global frame offset. **Assigning a DIFFERENT effect per slide on a same-image run disables continuous smoothing** — each slide gets its own independent move and the motion visibly resets at every cut. Only use per-slide `slideEffects` when the slides have *different* images.
 - **On-screen captions are OPT-IN.** Each shot's committed line (`slides[].copy`) times the shot and is what narration speaks; nothing is drawn on the picture until `update_slides({action:"set_text"})` / `apply_session_patch({slides:[{index,text}]})` sets it. A deck with a script and no captions renders wordless — set the text you want shown. Empty string = this shot left blank on purpose (allowed even when every other shot is captioned).
-- **Slide duration: two DRIVERS + two MEDIA FLOORS, no global control.** Media floors always play in full: (1) attached **voiceover** audio, (2) a rendered **live-motion (Veo) clip** — so an 8s morph slide holds all 8s even under a short caption (you do NOT pad the caption). Drivers: (3) **EXPLICIT** `update_slides({action:"set_duration", slideIndex, duration:N})` on ANY slide — overrides text-length, capped 2–15s, never shortens the media floor; (4) **TEXT-LENGTH** `(words/2.6)*1.2` of the shot's committed line, whether or not it is drawn; 4s for a deliberately wordless shot. Lengthen a slide: write MORE text OR use set_duration. `apply_session_patch({duration})` is silently STRIPPED (not in the schema, so no error comes back) — no session-level control. **Use text** for normal captioned slides; **use set_duration** for text-baked cards or any precise hold.
+- **Slide duration: two DRIVERS + two MEDIA FLOORS, no global control.** (1) Attached **voiceover** audio is an UNCONDITIONAL floor — nothing truncates it. (2) A rendered **live-motion clip** plays in full *by default*, so an 8s morph slide holds all 8s under a short caption (you do NOT pad the caption) — **but an explicit `set_duration` deliberately TRIMS it**, so a short live clip can be an edit rather than a bug. Drivers: (3) **EXPLICIT** `update_slides({action:"set_duration", slideIndex, duration:N})` on ANY slide — overrides text-length, capped **2–15s on a captioned shot and 0.5–15s on an uncaptioned one** (a fast cut is a real ask); (4) **TEXT-LENGTH** `(words/2.6)*1.2` of the shot's committed line, whether or not it is drawn; 4s for a deliberately wordless shot. Lengthen a slide: write MORE text OR use set_duration. `apply_session_patch({duration})` is silently STRIPPED (not in the schema, so no error comes back) — no session-level control. **Use text** for normal captioned slides; **use set_duration** for text-baked cards or any precise hold.
 - **Voiceover auto-detaches when text changes.** The shot's line IS the voiceover script — add_narration speaks exactly `slides[].copy`. `update_slides({action:"set_text"})` on a slide with attached voiceover detaches it (old audio of wrong words). Call `add_narration` ONLY after text is finalized — otherwise you waste 5 seeds per text edit.
-- **Images with text already baked in (her cover, terminal screencaps, end cards)**: place the image, then record `assets({action:"set", asset, attrs:{caption:"none"}})` (or `role:"cover"`, which implies it) — or at least `set_text` with `newText:""`. Never put placeholder text (a space, a dot, a slogan) on a shot the user said to leave blank. Hold it as long as you want with `update_slides({action:"set_duration", slideIndex, duration:N})` (2–15s) — set_duration works on any slide, so you no longer have to blank the caption first just to control the hold. Blank slide with no explicit duration falls back to 4s.
+- **Images with text already baked in (her cover, terminal screencaps, end cards)**: place the image, then record `assets({action:"set", asset, attrs:{caption:"none"}})` (or `role:"cover"`, which implies it) — or at least `set_text` with `newText:""`. Never put placeholder text (a space, a dot, a slogan) on a shot the user said to leave blank. Hold it with `update_slides({action:"set_duration", slideIndex, duration:N})` — set_duration works on any slide, so you no longer have to blank the caption first just to control the hold. Blank slide with no explicit duration falls back to 4s. **But not as long as you want:** a still held past ~6s is refused before charging with `still_held_too_long` (a still may run as long as its caption needs to be read, plus at most 6s beyond that; live clips are exempt). The repair is to split the time across more shots rather than stretch one picture. If the user genuinely asked for a long hold, third-party clients record that as `confirm({ longHoldsIntended: true })`.
 - **Sceneboard recipes auto-lock motion across all panels** — per-slide variation is ignored when visualType is sceneboard.
 - **Library audio resolves URLs at attach time** — if `apply_session_patch({audio:{source:"library", assetId}})` errors with "asset not found", pick a different `assetId` from `get_music_library`. Once a track has been in the session it has an `M` id — put it back with `audio:{assetId:"M2"}`.
 - **Which caption line renders large** (editorial / lower_third): the renderer picks the hero line itself and never picks a URL, domain or @handle. When the user says which line should be big ("CTA large, site smaller"), set `heroLine` on that slide; the deck view shows `large:Ln/m`. Describe sizes only as the deck view shows them.

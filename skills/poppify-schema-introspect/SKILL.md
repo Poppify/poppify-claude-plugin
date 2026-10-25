@@ -9,7 +9,7 @@ MCP clients strip undeclared fields before forwarding to the server. If a parame
 
 This skill teaches Claude how to verify the deployed schema directly.
 
-> **Jul 2026 consolidation note:** the deployed surface was consolidated from 37 tools to 28, since grown to 36 — old names were merged, not dropped, and NEW tools were added: `publish_post` (post now / schedule to connected channels, linked accounts only), `portfolio` (list / switch the active portfolio / `set_logo`), and `assets` (Sep 2026: the session's media by short id — list, and record roles / pins / rejections / `fit` the server then enforces). Deck edits take asset ids and an optional `expectedVersion`; a stale one is refused with `deck_stale`. `customize` / `set_audio` / `set_voiceover` → `apply_session_patch`; `update_visual` → `update_slides({action:"set_image"})` (replace) + `apply_session_patch({visualEdits:[...]})` (insert/splice); `preview_live_prompt` → `animate_slide({dryRun:true})`; `generate_frames` → `add_slide_image` (reference params, consistent-frames mode); `list_recipes` / `get_recipe_options` → `recipes`; `get_balance` / `get_topup_url` / `link` → `wallet`; `suggest_image_prompt` / `suggest_music_prompt` → `suggest_prompt({kind})`; `get_price` → `get_result` (pre-confirm price breakdown). If a schema-vs-docs diff shows one of the old names missing from the live catalog, that's the consolidation — not drift.
+> **Jul 2026 consolidation note:** the deployed surface was consolidated from 37 tools to 28, since grown again (37 today — but never keep a count here: `get_capabilities` now serves the whole catalog as `tools`, with each tool's phase and price) — old names were merged, not dropped, and NEW tools were added: `publish_post` (post now / schedule to connected channels, linked accounts only), `portfolio` (list / switch the active portfolio / `set_logo`), and `assets` (Sep 2026: the session's media by short id — list, and record roles / pins / rejections / `fit` the server then enforces). Deck edits take asset ids and an optional `expectedVersion`; a stale one is refused with `deck_stale`. `customize` / `set_audio` / `set_voiceover` → `apply_session_patch`; `update_visual` → `update_slides({action:"set_image"})` (replace) + `apply_session_patch({visualEdits:[...]})` (insert/splice); `preview_live_prompt` → `animate_slide({dryRun:true})`; `generate_frames` → `add_slide_image` (reference params, consistent-frames mode); `list_recipes` / `get_recipe_options` → `recipes`; `get_balance` / `get_topup_url` / `link` → `wallet`; `suggest_image_prompt` / `suggest_music_prompt` → `suggest_prompt({kind})`; `get_price` → `get_result` (pre-confirm price breakdown). If a schema-vs-docs diff shows one of the old names missing from the live catalog, that's the consolidation — not drift.
 
 ## Where to look
 
@@ -34,6 +34,8 @@ To inspect what was returned:
    This returns the live JSONSchema for `apply_session_patch` (or any tool you substitute in the `select(.name==...)`). Cross-reference the field list against the tool docs.
 
    > Note: `https://poppify.ai/.well-known/mcp.json` is a *discovery manifest* (name, endpoint, a few tool stubs) — it does NOT carry per-tool `inputSchema`, so it cannot be used for drift checks. Only `tools/list` reflects the deployed schemas.
+   >
+   > `server/discover` (the 2026-07-28 method, POSTed like any other) IS answered now, and is the cheap way to get the supported protocol versions, the server identity and a cache hint (`ttlMs` / `cacheScope`) — but it returns `capabilities: {tools:{}}` with no `inputSchema` either, so the same rule applies. The server card is also served at `/.well-known/mcp/server-card.json` and `/mcp/server-card`.
 
 ## Drift checklist
 
@@ -56,7 +58,7 @@ If any of these are STILL missing from the live schema: the production build may
 ## What to do if you find drift
 
 1. **Don't keep guessing field names** — the dropped field will never land no matter how you spell it. Once you've confirmed the schema is missing the field, the only path is server-side.
-2. **File feedback** with the exact field name + the tool name + the version/build of the MCP you're hitting (the MCP server emits a build ID like `poppify-00211-sl6` in its `initialize` response or error messages).
+2. **File feedback** with the exact field name + the tool name + the version/build of the MCP you're hitting (quote the date and the `serverInfo` returned by `initialize` or `server/discover` — the server does not emit a Cloud Run revision id anywhere in its MCP responses).
 3. **Work around if urgent**: pick the closest sibling field that IS in the schema (e.g. for missing `textColor`, override the whole `textAnimation` style which may shift the color implicitly via recipe palette; not a true substitute but unblocks the user).
 
 ## Why this matters
