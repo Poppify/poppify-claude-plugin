@@ -1,6 +1,6 @@
 ---
 name: poppify-schema-introspect
-description: Inspect the deployed Poppify MCP tool schemas to verify what parameters are actually accepted. Use when: a parameter you passed seems to have been silently dropped, an apply_session_patch field didn't take effect, the render came out using defaults instead of your overrides, OR before recommending a parameter you're not 100% sure is in the current deployed build. Diffs schema-vs-docs and helps file precise feedback when drift is found.
+description: Inspect the deployed Poppify MCP tool schemas to verify what parameters are actually accepted. Use when: a parameter you passed seems to have been silently dropped, an edit_session {patch} field didn't take effect, the render came out using defaults instead of your overrides, OR before recommending a parameter you're not 100% sure is in the current deployed build. Diffs schema-vs-docs and helps file precise feedback when drift is found.
 ---
 
 # Inspecting the deployed Poppify MCP schemas
@@ -9,7 +9,7 @@ MCP clients strip undeclared fields before forwarding to the server. If a parame
 
 This skill teaches Claude how to verify the deployed schema directly.
 
-> **Jul 2026 consolidation note:** the deployed surface was consolidated from 37 tools to 28, since grown again (37 today — but never keep a count here: `get_capabilities` now serves the whole catalog as `tools`, with each tool's phase and price) — old names were merged, not dropped, and NEW tools were added: `publish_post` (post now / schedule to connected channels, linked accounts only), `portfolio` (list / switch the active portfolio / `set_logo`), and `assets` (Sep 2026: the session's media by short id — list, and record roles / pins / rejections / `fit` the server then enforces). Deck edits take asset ids and an optional `expectedVersion`; a stale one is refused with `deck_stale`. `customize` / `set_audio` / `set_voiceover` → `apply_session_patch`; `update_visual` → `update_slides({action:"set_image"})` (replace) + `apply_session_patch({visualEdits:[...]})` (insert/splice); `preview_live_prompt` → `animate_slide({dryRun:true})`; `generate_frames` → `add_slide_image` (reference params, consistent-frames mode); `list_recipes` / `get_recipe_options` → `recipes`; `get_balance` / `get_topup_url` / `link` → `wallet`; `suggest_image_prompt` / `suggest_music_prompt` → `suggest_prompt({kind})`; `get_price` → `get_result` (pre-confirm price breakdown). If a schema-vs-docs diff shows one of the old names missing from the live catalog, that's the consolidation — not drift.
+> **Oct 2026: twelve tools, one meaning each.** `tools/list` now shows `get_capabilities`, `start_session`, `get_session`, `search`, `suggest`, `generate`, `edit_session`, `render`, `publish`, `account`, `add_media`, `submit_feedback`. Most take exactly ONE branch key (`generate({image:{…}})`), and the branch object is the old tool's schema minus the top-level params (`apiKey`, `sessionId`, `expectedVersion`, `spendApproved`). Every change to a reel is `edit_session({sessionId, expectedVersion, commands:[…]})` with `{slide}`, `{patch}`, `{asset}`, `{concept}`, `{strategy}` or `{provider}` commands. The old names (`apply_session_patch`, `update_slides`, `add_slide_image`, `confirm`, …) are NOT in the list but stay callable, so a client with a cached list keeps working — if a diff shows them missing, that is the consolidation, not drift. Removed on purpose, not drift: `refine_concept.overrides` (use `{slide}` set_text / `{patch}` caption), `update_slides rewrite` (use `suggest {copy}`, then set_text), `apply_session_patch.visualEdits` (use `{slide}` add / set_image), and per-slide text/image/duration inside `patch.slides` (they are `{slide}` commands; patch.slides keeps language + heroLine).
 
 ## Where to look
 
@@ -28,10 +28,10 @@ To inspect what was returned:
    curl -s https://poppify.ai/api/mcp \
      -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
-     | sed -n 's/^data: //p' | jq '.result.tools[] | select(.name=="apply_session_patch") | .inputSchema'
+     | sed -n 's/^data: //p' | jq '.result.tools[] | select(.name=="edit_session") | .inputSchema.properties.commands.items.properties.patch'
    ```
 
-   This returns the live JSONSchema for `apply_session_patch` (or any tool you substitute in the `select(.name==...)`). Cross-reference the field list against the tool docs.
+   This returns the live JSONSchema of `edit_session`'s `{patch}` command (substitute another tool in `select(.name==...)`, and a branch key — `generate` → `.inputSchema.properties.image`). Cross-reference the field list against the tool docs.
 
    > Note: `https://poppify.ai/.well-known/mcp.json` is a *discovery manifest* (name, endpoint, a few tool stubs) — it does NOT carry per-tool `inputSchema`, so it cannot be used for drift checks. Only `tools/list` reflects the deployed schemas.
    >
@@ -49,11 +49,11 @@ For each tool the user asked you to verify, confirm:
 
 These were silent-drop bugs that have been resolved — if you see one of them missing from the deployed schema, the deploy hasn't propagated yet:
 
-- `apply_session_patch.textColor` — hex color for caption text (originally dropped on the old `customize` tool)
-- `apply_session_patch.textPosition` — `top` / `center` / `bottom`
-- `apply_session_patch.continuousEffect` — boolean, opt-out of continuous motion
+- `edit_session {patch}.textColor` — hex color for caption text (originally dropped on the old `customize` tool)
+- `edit_session {patch}.textPosition` — `top` / `center` / `bottom`
+- `edit_session {patch}.continuousEffect` — boolean, opt-out of continuous motion
 
-If any of these are STILL missing from the live schema: the production build may be stale. File via `submit_feedback({ apiKey, frictionPoints: ["schema drift: apply_session_patch.textColor missing from deployed schema as of <date>"] })` (there is no `kind`/`description` field — drift reports go in `frictionPoints`) so the Poppify team can investigate.
+If any of these are STILL missing from the live schema: the production build may be stale. File via `submit_feedback({ apiKey, frictionPoints: ["schema drift: edit_session {patch}.textColor missing from deployed schema as of <date>"] })` (there is no `kind`/`description` field — drift reports go in `frictionPoints`) so the Poppify team can investigate.
 
 ## What to do if you find drift
 
@@ -63,4 +63,4 @@ If any of these are STILL missing from the live schema: the production build may
 
 ## Why this matters
 
-Schema drift bugs are the most expensive bug class in MCP: the user pays seeds for a `confirm()` render, the render uses defaults instead of the requested override, and nobody knows the field was dropped until they verify the output frame-by-frame. This skill catches it BEFORE the render, not after.
+Schema drift bugs are the most expensive bug class in MCP: the user pays seeds for a render, the render uses defaults instead of the requested override, and nobody knows the field was dropped until they verify the output frame-by-frame. This skill catches it BEFORE the render, not after.

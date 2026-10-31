@@ -1,11 +1,11 @@
 ---
 name: poppify-schedule-optimizer
-description: Engagement/reach-optimized publishing via the Poppify MCP. Use whenever the user wants to POST or SCHEDULE a rendered reel and cares about performance — "post this", "schedule it", "when should I post", "best time to post", "maximize engagement", "maximize reach", "post at the best time", "optimize my posting schedule", "when does my audience engage". Covers publish_post recommendedSlots (real engagement history vs platform norms), scheduledAt:"best", slotAssessment interpretation, per-slot bestPostType, and multi-post spacing. Requires a linked wallet (wallet({action:"link"})) with channels connected in the Poppify app.
+description: Engagement/reach-optimized publishing via the Poppify MCP. Use whenever the user wants to POST or SCHEDULE a rendered reel and cares about performance — "post this", "schedule it", "when should I post", "best time to post", "maximize engagement", "maximize reach", "post at the best time", "optimize my posting schedule", "when does my audience engage". Covers publish recommendedSlots (real engagement history vs platform norms), scheduledAt:"best", slotAssessment interpretation, per-slot bestPostType, and multi-post spacing. Requires a linked wallet (account({wallet:{action:"link"}})) with channels connected in the Poppify app.
 ---
 
 # Scheduling for engagement & reach — the optimizer flow
 
-Poppify tracks engagement per `{day-of-week, hour}` bucket from the account's REAL published posts (the same data behind the mobile calendar heatmap). `publish_post` exposes it — your job is to use it instead of scheduling blind.
+Poppify tracks engagement per `{day-of-week, hour}` bucket from the account's REAL published posts (the same data behind the mobile calendar heatmap). `publish` exposes it — your job is to use it instead of scheduling blind.
 
 ## Where the data comes from (so you can explain it honestly)
 
@@ -15,7 +15,7 @@ Poppify tracks engagement per `{day-of-week, hour}` bucket from the account's RE
 
 ## The flow
 
-1. After `get_result` returns `complete`, call `publish_post({apiKey, postId})` with **no channelIds**. The response carries BOTH `availableChannels` and `recommendedSlots`.
+1. After `get_session` returns `complete`, call `publish({apiKey, postId})` with **no channelIds**. The response carries BOTH `availableChannels` and `recommendedSlots`.
 2. Check `recommendedSlots.basis`:
    - `"engagement_history"` → these are the account's own numbers. Present the top 2–3 like: *"Your audience engages best Fridays around 19:00 UTC (avg ER 4.2% across 11 posts). Next window: Fri Jul 10."*
    - `"platform_norms"` → no history yet. Say so: *"No engagement history on this account yet, so these are general platform norms (Tue–Thu midday). They'll become YOUR numbers as posts accrue metrics."* Don't oversell norms as personalized.
@@ -23,7 +23,7 @@ Poppify tracks engagement per `{day-of-week, hour}` bucket from the account's RE
    - User says "best time" → `scheduledAt: "best"` (auto-picks the top upcoming slot; response's `pickedFrom` tells you which basis it used), or pass a specific slot's `nextOccurrence` verbatim.
    - User picks their own time → schedule it, then read `slotAssessment` in the response. If the verdict says historically weak, surface it with the better alternative — advisory, one sentence, never re-schedule without being asked.
 4. **Confirm before it goes out.** Every call above is a PREVIEW until you add
-   `confirmed:true` — without it `publish_post` returns `status:"confirm_required"`
+   `confirmed:true` — without it `publish` returns `status:"confirm_required"`
    and publishes nothing. Show the user the caption, the channels and the time
    from that response, get a yes, then repeat the identical call with
    `confirmed:true`. Repeated `confirm_required` responses mean the flag is
@@ -40,10 +40,10 @@ Poppify tracks engagement per `{day-of-week, hour}` bucket from the account's RE
 
 Each historical slot has a `bestPostType` (reel / carousel / static). When scheduling a reel into a slot whose history says carousels win there, that's worth a sentence — but reels are what Poppify ships, so it's context, not a blocker.
 
-## Pre-flight gates (same as publish_post)
+## Pre-flight gates (same as publish)
 
-1. Wallet linked: `wallet({action:"link"})` — channels live on the app account.
-2. Channels connected — `channels({action:"list"})` shows what exists; `channels({action:"connect", platform})` gives the user a sign-in link (then `channels({action:"status", requestId})`, and `select` if the login found several accounts); switch active portfolio with `portfolio({action:"switch"})` for multi-brand users.
+1. Wallet linked: `account({wallet:{action:"link"}})` — channels live on the app account.
+2. Channels connected — `account({channels:{action:"list"}})` shows what exists; `account({channels:{action:"connect", platform}})` gives the user a sign-in link (then `account({channels:{action:"status", requestId}})`, and `select` if the login found several accounts); switch active portfolio with `account({portfolio:{action:"switch"}})` for multi-brand users.
 3. `scheduledAt` must be in the future AND before the rendered video URL expires (~7 days post-render) — the response `warnings` array flags expiry conflicts. For far-future scheduling, render closer to the date instead.
 
 ## What NOT to do

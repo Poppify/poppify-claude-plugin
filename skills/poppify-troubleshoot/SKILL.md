@@ -11,7 +11,7 @@ Find the symptom that matches, then take the suggested action. Most root causes 
 
 ### "The live-motion slide has no sound"
 
-**Most likely**: the clip genuinely has no audio stream. Veo 3.1 always generates audio, but **Seedance and Kling are video-only** — check which provider rendered it (`set_model` / `get_capabilities.pricing.live_motion.availableModels`). A video-only provider falls back to the ElevenLabs path, so that slide is silent unless you attach narration.
+**Most likely**: the clip genuinely has no audio stream. Veo 3.1 always generates audio, but **Seedance and Kling are video-only** — check which provider rendered it (`account {default_provider}` / `get_capabilities.pricing.live_motion.availableModels`). A video-only provider falls back to the ElevenLabs path, so that slide is silent unless you attach narration.
 
 **Also check**: in a same-image run, several slides share one clip at different offsets and the audio is taken **once**, from the slide that starts the run. Later slides in that run are silent by design.
 
@@ -21,34 +21,34 @@ Find the symptom that matches, then take the suggested action. Most root causes 
 
 **Root cause**: a live clip's audio now REPLACES a generated voiceover on the same slide, so this shouldn't happen — if it does, the voiceover was attached to a *different* slide number than the live clip.
 
-**Action**: `get_slide_plan` and confirm the `voiceoverSlides` index matches the slide carrying `motionMode:"live"`. Never budget `add_narration` for a live slide; its audio is already there.
+**Action**: `get_session view:"plan"` and confirm the `voiceoverSlides` index matches the slide carrying `motionMode:"live"`. Never budget `generate {narration}` for a live slide; its audio is already there.
 
 ### "No audio in the finished video"
 
 **Most likely**: library audio asset was attached but `resolvedUrl` ended up empty (renderer can only download URLs, not asset IDs).
 
-**Action**: `get_result` does NOT return a session object — it returns `status, videoUrl, signedVideoUrl, price, voiceover, slideCount, errorMessage`. For audio state call `get_slide_plan({sessionId})` and check the resolved soundtrack. If null/empty:
+**Action**: `get_session` does NOT return a session object — it returns `status, videoUrl, signedVideoUrl, price, voiceover, slideCount, errorMessage`. For audio state call `get_session({sessionId, view:"plan"})` and check the resolved soundtrack. If null/empty:
 ```
-get_music_library({ apiKey })                      // get fresh assetIds
-apply_session_patch({ sessionId, audio: { source: "library", assetId: <new id> } })
-confirm({ sessionId, apiKey })                     // re-render (seeds re-charged)
+search({apiKey, music:{}})                      // get fresh assetIds
+edit_session({sessionId, commands:[{patch:{audio: { source: "library", assetId: <new id> }}}]})
+render({ sessionId, apiKey })                     // re-render (seeds re-charged)
 ```
 
 If `resolvedUrl` is populated but audio still missing in the MP4: open `poppify-render-debug` and ffprobe the file — confirm the audio stream is actually absent, not just inaudible.
 
 ### "Caption text is the wrong color"
 
-**Most likely**: `textColor` parameter was dropped because the deployed `apply_session_patch` schema doesn't expose it (schema/code drift bug).
+**Most likely**: `textColor` parameter was dropped because the deployed `edit_session {patch}` schema doesn't expose it (schema/code drift bug).
 
-**Action**: invoke the `poppify-schema-introspect` skill to verify. If `textColor` is in the schema but the render still ignored it, check the session via `get_slide_plan` (NOT `get_result`, which returns no session object). If the field is missing there, your `apply_session_patch` call dropped it client-side; re-call with the correct field name and re-`confirm`.
+**Action**: invoke the `poppify-schema-introspect` skill to verify. If `textColor` is in the schema but the render still ignored it, check the session via `get_session view:"plan"` (NOT `get_session`, which returns no session object). If the field is missing there, your `edit_session {patch}` call dropped it client-side; re-call with the correct field name and re-`render`.
 
 ### "Captions don't appear on some slides"
 
 **Two possibilities**:
 
-1. **Intentional** — `update_slides({action:"set_text", slideIndex, newText:""})` was called on those slides (empty string = composer skips drawtext). Check the slide's text via `get_slide_plan({sessionId})` — if empty, this is the user's earlier patch landing.
+1. **Intentional** — `edit_session({commands:[{slide:{action:"set_text", slideIndex, newText:""}}]})` was called on those slides (empty string = composer skips drawtext). Check the slide's text via `get_session({sessionId, view:"plan"})` — if empty, this is the user's earlier patch landing.
 
-2. **Photo-led copywriter trip** — `start_session_from_photos` ran but the inline copywriter failed silently and slides[] is empty. Falls back to concept hook + emotionalBeats (single-word labels). **Action**: call `refine_concept({ sessionId, conceptIndex, overrides: {...} })` to retry, then re-render.
+2. **Photo-led copywriter trip** — `start_session {photos}` ran but the inline copywriter failed silently and slides[] is empty. Falls back to concept hook + emotionalBeats (single-word labels). **Action**: call `edit_session({sessionId, commands:[{concept:{conceptIndex, overrides: {...}}}]})` to retry, then re-render.
 
 ### "Caption position is wrong"
 
@@ -59,61 +59,61 @@ If `resolvedUrl` is populated but audio still missing in the MP4: open `poppify-
 - broadcast plate bottom-left, ads / explainers → `textAnimation: "lower_third"`
 - centred block, energetic (the TikTok standard) → `textAnimation: "karaoke"`
 
-If the wrong LINE came out large (editorial / lower_third), set `heroLine` on that slide in `apply_session_patch({slides:[{index, text, heroLine}]})`; the deck view shows which line renders large (`large:Ln/m`).
+If the wrong LINE came out large (editorial / lower_third), set `heroLine` on that slide with `edit_session({sessionId, commands:[{patch:{slides:[{index, heroLine}]}}]})`; the deck view shows which line renders large (`large:Ln/m`).
 
 ### "A paid call came back `spend_not_consented`"
 
-**Root cause**: the server holds every seed-spending call (`add_slide_image`, `add_soundtrack`, `add_narration`, `animate_slide`, `add_text_card` with `backgroundPrompt`) until the user's approval is on record. On third-party clients that record is `spendApproved: true` on the call; nothing was charged.
+**Root cause**: the server holds every seed-spending call (`generate {image}`, `generate {music}`, `generate {narration}`, `generate {clip}`, `generate {text_card}` with `backgroundPrompt`) until the user's approval is on record. On third-party clients that record is `spendApproved: true` on the call; nothing was charged.
 
-**Action**: tell the user what you want to make and what it costs, wait for their yes, then re-call with `spendApproved: true`. Do not set it to get past the refusal without asking — it states that they agreed. A plan recorded with `apply_session_patch({plan:{approvedSeeds, steps}})` also counts, within its total.
+**Action**: tell the user what you want to make and what it costs, wait for their yes, then re-call with `spendApproved: true`. Do not set it to get past the refusal without asking — it states that they agreed. A plan recorded with `edit_session({commands:[{patch:{plan:{approvedSeeds, steps}}}]})` also counts, within its total.
 
 ### "Render failed / seeds charged but no video"
 
 **Action**:
 ```
-get_result({ sessionId, apiKey })
+get_session({ sessionId, apiKey })
 ```
 
-If `status === "failed"`: the render error is in `errorMessage` (get_result returns no session object). Confirm seeds were refunded (`wallet({action:"balance"})` should show the seeds back) — Poppify refunds on render-error automatically. If the balance is not refunded, file via `submit_feedback`.
+If `status === "failed"`: the render error is in `errorMessage` (get_session returns no session object). Confirm seeds were refunded (`account({wallet:{action:"balance"}})` should show the seeds back) — Poppify refunds on render-error automatically. If the balance is not refunded, file via `submit_feedback`.
 
 If `status === "rendering"` for > 5 minutes: the render is genuinely stuck (rare). File via `submit_feedback({ apiKey, sessionId, frictionPoints: ["render stuck in status=rendering for >5 minutes"] })`.
 
 ### "I got the video URL but it doesn't open"
 
-**Most likely**: the signed GCS URL expired. TTL is ~7 days (`get_result` returns `videoUrlExpiresAtIso` with the exact time).
+**Most likely**: the signed GCS URL expired. TTL is ~7 days (`get_session` returns `videoUrlExpiresAtIso` with the exact time).
 
 **Action**:
 ```
-get_result({ sessionId, apiKey })
+get_session({ sessionId, apiKey })
 ```
 
-If `videoUrl` returned but the URL doesn't open: the URL has expired and Poppify doesn't persist videos beyond the ~7-day TTL (cost-control). Re-`confirm` charges seeds again. Tell the user to save the file within the window next time (shell clients: `curl` a local copy right after render).
+If `videoUrl` returned but the URL doesn't open: the URL has expired and Poppify doesn't persist videos beyond the ~7-day TTL (cost-control). Re-`render` charges seeds again. Tell the user to save the file within the window next time (shell clients: `curl` a local copy right after render).
 
 ### "Video duration is wrong"
 
 **Most likely**: slide length is driven by text length OR an explicit per-slide duration. A reel shorter than expected means the slides have too little text and no explicit duration.
 
-**Action**: two levers — write more text on the short slides (`update_slides({action:"set_text", newText:"longer text"})`), OR set an explicit hold with `update_slides({action:"set_duration", slideIndex, duration:N})` (2–15s captioned, 0.5–15s uncaptioned; works on ANY slide, overrides the text-length formula). There's no session-level duration knob. Note: **voiceover audio is an unconditional floor** and is never scaled down; a live clip plays in full BY DEFAULT but an explicit `set_duration` deliberately trims it. And a still cannot simply be held: past ~6s `confirm` refuses with `still_held_too_long` — add shots rather than stretching one picture.
+**Action**: two levers — write more text on the short slides (`edit_session({commands:[{slide:{action:"set_text", newText:"longer text"}}]})`), OR set an explicit hold with `edit_session({commands:[{slide:{action:"set_duration", slideIndex, duration:N}}]})` (2–15s captioned, 0.5–15s uncaptioned; works on ANY slide, overrides the text-length formula). There's no session-level duration knob. Note: **voiceover audio is an unconditional floor** and is never scaled down; a live clip plays in full BY DEFAULT but an explicit `set_duration` deliberately trims it. And a still cannot simply be held: past ~6s `render` refuses with `still_held_too_long` — add shots rather than stretching one picture.
 
 ### "The live-motion / morph clip is cut short" (e.g. an 8s Veo clip only plays ~2s)
 
 **Most likely**: on older builds the live slide followed the caption's text-length instead of the clip length, truncating the Veo clip. The duration resolver now treats a rendered live clip as a **media floor** (always plays in full), so this is fixed on current builds.
 
-**Action**: if a live clip is still cut short, set an explicit floor with `update_slides({action:"set_duration", slideIndex, duration:8})` on that live slide, then re-render. Do NOT try to fix it by padding the caption — the clip length binds on its own now.
+**Action**: if a live clip is still cut short, set an explicit floor with `edit_session({commands:[{slide:{action:"set_duration", slideIndex, duration:8}}]})` on that live slide, then re-render. Do NOT try to fix it by padding the caption — the clip length binds on its own now.
 
 ### "The image in slide N looks wrong / has text baked in"
 
-**Most likely**: `add_slide_image` was called for a text-heavy concept and Gemini Imagen garbled the literal text into the image, AND composer drew drawtext on top — so the slide has double text.
+**Most likely**: `generate {image}` was called for a text-heavy concept and Gemini Imagen garbled the literal text into the image, AND composer drew drawtext on top — so the slide has double text.
 
 **Action**:
-- For text-heavy slides (terminal frames, install commands, stat callouts, end cards): render text-on-bg locally via HTML/CSS screencap + `upload_asset`, uploading with `upload_asset({..., sessionId})` so it is registered in the session with an id, then attach it with `update_slides({action:"set_image", slideIndex, asset:"P7"})` and record `assets({action:"set", asset:"P7", attrs:{caption:"none"}})` so no caption is ever drawn over the baked-in text. The free `add_text_card` does all of this server-side when the slide is just typography.
-- For non-text-heavy slides where AI image is fine: just re-generate with a sharper prompt — workshop it with `suggest_prompt({kind:"image"})` first (free).
+- For text-heavy slides (terminal frames, install commands, stat callouts, end cards): render text-on-bg locally via HTML/CSS screencap + `add_media {upload}`, uploading with `add_media({sessionId, upload:{...}})` so it is registered in the session with an id, then attach it with `edit_session({commands:[{slide:{action:"set_image", slideIndex, asset:"P7"}}]})` and record `edit_session({commands:[{asset:{action:"set", asset:"P7", attrs:{caption:"none"}}}]})` so no caption is ever drawn over the baked-in text. The free `generate {text_card}` does all of this server-side when the slide is just typography.
+- For non-text-heavy slides where AI image is fine: just re-generate with a sharper prompt — workshop it with `suggest({image:{}})` first (free).
 
 ### "Library search returned nothing relevant"
 
 **Action**: refine the query. Library scoring weights **Visual Hint Match (tag/keyword)** at 50/100 points — generic queries score low. Use specific keywords from the slide's `copy` or concept hook.
 
-If still nothing > score 40: fall through to `add_slide_image` (5 seeds). Workshop the prompt with `suggest_prompt({kind:"image"})` for free before generating.
+If still nothing > score 40: fall through to `generate {image}` (5 seeds). Workshop the prompt with `suggest({image:{}})` for free before generating.
 
 ### "Single-image reel has jerky / resetting motion at each cut"
 
@@ -121,24 +121,24 @@ If still nothing > score 40: fall through to `add_slide_image` (5 seeds). Worksh
 
 **Action**: for a reel where one image carries all slides, use ONE session-wide `videoEffect` (e.g. `push_in`) and set `continuousEffect: true` (default `false` — you must set it) — the renderer then makes a single continuous camera move across the whole reel via a global frame offset. Variety comes from the changing captions, not from per-slide motion. Only assign per-slide effects when slides have *different* images.
 
-### "confirm() refuses: slides_missing_images / asset_rules_violated / deck_half_written / still_held_too_long / motion_decision_unrecorded"
+### "render() refuses: slides_missing_images / asset_rules_violated / deck_half_written / still_held_too_long / motion_decision_unrecorded"
 
 These refusals happen BEFORE any seed is charged, and each names the shots involved.
 
-- **`still_held_too_long`** — a still is held past ~6s (a still may run as long as its caption needs to be read, plus at most 6s beyond; live clips are exempt). Split the time across more shots instead of stretching one picture. Only if the user actually asked for a long hold: `confirm({ longHoldsIntended: true })`.
-- **`motion_decision_unrecorded`** — a reel that sells something is about to ship as stills with nothing moving, and nothing on record says the USER chose that. Its `question` is keyed `1` (stills, 1 seed) / `2` (live take, +10 seeds) and sets `noDefault`, so a bare "yes" is not an answer. Put both options and both prices to them; third-party clients record a decline as `confirm({ liveMotionDeclined: true })`, never in the same turn they ask.
+- **`still_held_too_long`** — a still is held past ~6s (a still may run as long as its caption needs to be read, plus at most 6s beyond; live clips are exempt). Split the time across more shots instead of stretching one picture. Only if the user actually asked for a long hold: `render({ longHoldsIntended: true })`.
+- **`motion_decision_unrecorded`** — a reel that sells something is about to ship as stills with nothing moving, and nothing on record says the USER chose that. Its `question` is keyed `1` (stills, 1 seed) / `2` (live take, +10 seeds) and sets `noDefault`, so a bare "yes" is not an answer. Put both options and both prices to them; third-party clients record a decline as `render({ liveMotionDeclined: true })`, never in the same turn they ask.
 
-- **`slides_missing_images`** — the named shots have no visual of their own. Remove the extra beats (`update_slides({action:"remove"})`), or place one of their photos / a library image by id (`update_slides({action:"set_image", slideIndex, asset:"P2"})`). Generating is one option, not the first.
+- **`slides_missing_images`** — the named shots have no visual of their own. Remove the extra beats (`edit_session({commands:[{slide:{action:"remove"}}]})`), or place one of their photos / a library image by id (`edit_session({commands:[{slide:{action:"set_image", slideIndex, asset:"P2"}}]})`). Generating is one option, not the first.
 - **`asset_rules_violated`** — the deck breaks something the user already decided (a pinned cover moved, text on a `caption:none` shot, a reference-only or rejected asset placed). The message says which; fix the deck, don't loosen the decision without asking them.
-- **`deck_half_written`** — some shots have a caption and others have nothing decided. For a shot that should stay blank on purpose, `set_text` with `newText:""` (or `assets` `caption:"none"`) records the decision; never put placeholder text on it.
+- **`deck_half_written`** — some shots have a caption and others have nothing decided. For a shot that should stay blank on purpose, `set_text` with `newText:""` (or `edit_session {asset}` `caption:"none"`) records the decision; never put placeholder text on it.
 
 ### "Live motion didn't apply / subject isn't moving"
 
-**FIRST, check whose footage it is.** If the shot plays a video the USER uploaded, it is already moving and there is nothing to animate — `animate_slide` refuses with `already_their_footage` rather than spend 10 seeds replacing their own footage. `get_result` reports `slidesPlayingTheirOwnFootage` separately from `slidesAnimated`, and `get_slide_plan` gives `clipSource` per shot. **Never describe a user's own clip as Live Motion** — a user who declined the upgrade was once told her reel contained "2 plans animés en Live Motion".
+**FIRST, check whose footage it is.** If the shot plays a video the USER uploaded, it is already moving and there is nothing to animate — `generate {clip}` refuses with `already_their_footage` rather than spend 10 seeds replacing their own footage. `get_session` reports `slidesPlayingTheirOwnFootage` separately from `slidesAnimated`, and `get_session view:"plan"` gives `clipSource` per shot. **Never describe a user's own clip as Live Motion** — a user who declined the upgrade was once told her reel contained "2 plans animés en Live Motion".
 
-**Otherwise most likely**: `animate_slide` was never called, or the slide's `motionMode` wasn't set to `live` first.
+**Otherwise most likely**: `generate {clip}` was never called, or the slide's `motionMode` wasn't set to `live` first.
 
-**Action**: `update_slides({action:"set_motion_mode", slideIndex, motionMode:"live", liveAction:"<verb>"})` THEN `animate_slide({sessionId, slideIndex})` (10 seeds, or free on a `search_live_library` cache hit ≥ 60). On a selling reel this is the RECOMMENDATION and comes before the stills render, not after a baseline — see `poppify-build-reel` Step 6.
+**Action**: `edit_session({commands:[{slide:{action:"set_motion_mode", slideIndex, motionMode:"live", liveAction:"<verb>"}}]})` THEN `generate({sessionId, clip:{slideIndex}})` (10 seeds, or free on a `search {clips}` cache hit ≥ 60). On a selling reel this is the RECOMMENDATION and comes before the stills render, not after a baseline — see `poppify-build-reel` Step 6.
 
 ## When to file feedback
 

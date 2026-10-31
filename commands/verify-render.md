@@ -9,7 +9,7 @@ The user wants to verify a Poppify render before shipping the URL. Args: $ARGUME
 
 Invoke the `poppify-render-debug` skill and follow it:
 
-1. If args is a `sessionId`, call `get_result({ sessionId, apiKey })` to fetch the `videoUrl`. If args is already a URL, use it directly.
+1. If args is a `sessionId`, call `get_session({ sessionId, apiKey })` to fetch the `videoUrl`. If args is already a URL, use it directly.
 
 2. Download the MP4 to `/tmp/poppify-verify/render.mp4`.
 

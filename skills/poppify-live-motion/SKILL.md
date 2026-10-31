@@ -1,6 +1,6 @@
 ---
 name: poppify-live-motion
-description: Prompting playbook for Poppify Live Motion (image-to-video) — plain subject animation AND first/last-frame transitions. Use when the user wants "live motion", "animate the subject", a "before/after transformation", a "morph", "first and last frame" / "endFrameUri" interpolation, OR when a generated Veo clip looks wrong — "smoke morph", "cross-fade", "ghost double", "two of the same person", "motion goes backwards", "subject changed identity". Covers how to write the action prompt, how to generate composition-locked end frames with add_slide_image (reference params, consistent-frames mode), the journey overridePrompt template for bridged renders, and a failure-modes table.
+description: Prompting playbook for Poppify Live Motion (image-to-video) — plain subject animation AND first/last-frame transitions. Use when the user wants "live motion", "animate the subject", a "before/after transformation", a "morph", "first and last frame" / "endFrameUri" interpolation, OR when a generated Veo clip looks wrong — "smoke morph", "cross-fade", "ghost double", "two of the same person", "motion goes backwards", "subject changed identity". Covers how to write the action prompt, how to generate composition-locked end frames with generate {image} (reference params, consistent-frames mode), the journey overridePrompt template for bridged renders, and a failure-modes table.
 ---
 
 # Live Motion prompting (Veo 3.1 image-to-video)
@@ -15,10 +15,10 @@ Two distinct modes with DIFFERENT prompting rules:
 ## 1. When to use live motion at all
 
 - 10 seeds/clip, never blanket-applied.
-- **On a reel that SELLS something** (product, local business, app promo, brand identity) the moving treatment is the RECOMMENDATION: offer it first with its price, the 1-seed stills render second. `confirm` refuses with `motion_decision_unrecorded` until the choice is on record — so "baseline first, offer live after" IS the refusal here. **On any other reel** render the cinematic baseline first, let the user review, then offer the upgrade (see `poppify-build-reel` Step 6).
+- **On a reel that SELLS something** (product, local business, app promo, brand identity) the moving treatment is the RECOMMENDATION: offer it first with its price, the 1-seed stills render second. `render` refuses with `motion_decision_unrecorded` until the choice is on record — so "baseline first, offer live after" IS the refusal here. **On any other reel** render the cinematic baseline first, let the user review, then offer the upgrade (see `poppify-build-reel` Step 6).
 - If a response carries a **`stitchOffer` / `stitchTheirPhotos`**, that is the offer: ONE take of their photos cut 2–5 ways for the same 10 seeds — not one clip per shot. Quote it verbatim; do not shrink it to "+10 seeds on shot 1". Otherwise ≤1 live slide per reel, usually the hook.
 - On a live slide the clip supplies **ALL** the motion, camera included — no FFmpeg camera move is layered on it. Put any camera move in the prompt.
-- `search_live_library` before generating — cache hits are free.
+- `search {clips}` before generating — cache hits are free.
 
 ## 2. Plain i2v action prompting (no end frame)
 
@@ -26,20 +26,20 @@ The auto prompt (5-part: cinematography + subject + action + context + style) wo
 
 - **Specific physical verbs** beat abstractions: "exhales slowly, hair drifting in the breeze" beats "looks relaxed".
 - Match intensity to framing: close-ups take micro-gestures (blink, breath); wides take real movement (walks, turns).
-- Respect the pairing check in the `animate_slide` dryRun preview (`pairing.ok` / `suggestedCamera`) — a warned-against camera layered on a big action produces warping.
-- Iterate with `animate_slide({dryRun:true, ...})` (free, no apiKey) until the assembled prompt reads shippable.
+- Respect the pairing check in the `generate {clip}` dryRun preview (`pairing.ok` / `suggestedCamera`) — a warned-against camera layered on a big action produces warping.
+- Iterate with `suggest({live_prompt:{...}})` (free, no apiKey) until the assembled prompt reads shippable.
 
 ## 3. First/last-frame transition workflow (bridged renders)
 
 The full recipe, in order:
 
-1. **Start image** on the slide (photo or `add_slide_image`).
-2. **End frame via `add_slide_image`** with `referenceAssetId` / `referenceImageUrl` (consistent-frames mode, same cost) — MUST be composition-locked. **Pass `sessionId`** so the end frame is generated at the session's aspect ratio: the start image, the end frame, and the reel must all be the SAME orientation (vertical by default), or the bridge crops/letterboxes and the interpolation drifts. Prompt template:
+1. **Start image** on the slide (photo or `generate {image}`).
+2. **End frame via `generate {image}`** with `referenceAssetId` / `referenceImageUrl` (consistent-frames mode, same cost) — MUST be composition-locked. **Pass `sessionId`** so the end frame is generated at the session's aspect ratio: the start image, the end frame, and the reel must all be the SAME orientation (vertical by default), or the bridge crops/letterboxes and the interpolation drifts. Prompt template:
    > "Same camera position, same framing, same background/setting. Only *\<the delta\>* changes. Subject *\<geometric consequence of the action — e.g. two steps lower, closer to camera, larger in frame\>*."
-3. **`update_slides({action:"set_motion_mode", slideIndex, motionMode:"live", liveAction, endFrameUri, liveDurationSeconds: 8})`** — pass 8 explicitly: the current provider (Veo 3.1 Lite) REJECTS `lastFrame` at 4s/6s with `400 INVALID_ARGUMENT ("use case not supported")`; 8 is the only working bucket for bridged renders.
-4. **`animate_slide({dryRun:true, ...})`** (free preview) — reference only in this mode. The auto prompt is single-frame style (camera move + slow-motion suffix); do NOT ship it for a bridged render.
+3. **`edit_session({commands:[{slide:{action:"set_motion_mode", slideIndex, motionMode:"live", liveAction, endFrameUri, liveDurationSeconds: 8}}]})`** — pass 8 explicitly: the current provider (Veo 3.1 Lite) REJECTS `lastFrame` at 4s/6s with `400 INVALID_ARGUMENT ("use case not supported")`; 8 is the only working bucket for bridged renders.
+4. **`suggest({live_prompt:{...}})`** (free preview) — reference only in this mode. The auto prompt is single-frame style (camera move + slow-motion suffix); do NOT ship it for a bridged render.
 5. **Author the journey `overridePrompt`** (template below).
-6. **`search_live_library`** (bridged renders cache in their own slot) → **`animate_slide({sessionId, slideIndex, overridePrompt, spendApproved: true})`** (10 seeds — only after the user said yes to that price).
+6. **`search {clips}`** (bridged renders cache in their own slot) → **`generate({sessionId, spendApproved: true, clip:{slideIndex, overridePrompt}})`** (10 seeds — only after the user said yes to that price).
 
 ### The journey overridePrompt template
 
@@ -88,7 +88,7 @@ To stage several actions in one clip, give the `overridePrompt` an explicit seco
 
 **A — There-and-back (in-product, one Veo clip).** Set `endFrameUri` to the slide's **own start image** — the cleanest possible composition lock (it *is* the start frame → zero ghost/drift risk). The subject morphs away and settles back:
 
-1. `update_slides({action:"set_motion_mode", motionMode:"live", endFrameUri:<the slide's own start image URL>, liveDurationSeconds:8})`.
+1. `edit_session {slide}({action:"set_motion_mode", motionMode:"live", endFrameUri:<the slide's own start image URL>, liveDurationSeconds:8})`.
 2. Author a **symmetric** overridePrompt — ONE dominant transformation out, hold, reverse:
    > Locked static camera, one continuous 8-second take. 0–3s: \<subject\> transforms via \<mechanism: sweep / ripple / spread\> into \<peak state\>. 3–5s: fully \<peak state\>, \<one small settling motion\>. 5–8s: the change reverses by the same mechanism, settling back to the exact opening frame. One smooth continuous motion, single subject, consistent identity.
 3. IG / TikTok loop the reel natively — you only need the clip's first and last frame to match.
@@ -126,7 +126,7 @@ ffmpeg -i clip.mp4 -filter_complex "[0:v]reverse[r];[0:v][r]concat=n=2:v=1[v]" -
 ## 6. Duration, cost, cache
 
 - Veo buckets: **4 / 6 / 8s** for plain i2v. **Bridged renders: 8s ONLY** — Veo 3.1 Lite rejects `lastFrame` at 4/6 (400). Explicit `liveDurationSeconds` always wins over the rounded default.
-- **10 seeds/clip** (~$0.60 at the standard-pack rate); failures auto-refund. Cache hits via `search_live_library` are free.
+- **10 seeds/clip** (~$0.60 at the standard-pack rate); failures auto-refund. Cache hits via `search {clips}` are free.
 - Bridged renders cache separately from plain animations of the same start image, and **override prompts get their own cache slot** — iterating on the overridePrompt never collides with earlier renders. `forceRender: true` for a deliberate re-roll.
 
 ## 7. Audio — the clip brings its own, and it replaces the voiceover
@@ -137,8 +137,8 @@ That audio now reaches the finished reel. `VideoGenerator` extracts the clip's t
 
 How that changes planning:
 
-- **Never buy `add_narration` for a slide that has a live clip.** The clip's audio REPLACES a generated voiceover on that slide, so paying for one is 5 wasted seeds. Slides with no live clip still use ElevenLabs.
-- **An exact script is still a voiceover job.** Veo produces plausible speech and ambient sound, not dictation — it will not deliver a specific line word-for-word with reliable lip sync. Put scripted lines on a non-live slide via `add_narration`; use the live slide for atmosphere, presence and incidental speech.
+- **Never buy `generate {narration}` for a slide that has a live clip.** The clip's audio REPLACES a generated voiceover on that slide, so paying for one is 5 wasted seeds. Slides with no live clip still use ElevenLabs.
+- **An exact script is still a voiceover job.** Veo produces plausible speech and ambient sound, not dictation — it will not deliver a specific line word-for-word with reliable lip sync. Put scripted lines on a non-live slide via `generate {narration}`; use the live slide for atmosphere, presence and incidental speech.
 - **Only the run owner carries audio.** In a same-image run several slides share one clip at different offsets; the audio is taken once, from the slide that starts it.
 - **A video-only provider degrades cleanly.** Seedance and Kling emit no audio stream, so those slides fall back to the ElevenLabs path untouched.
 - The 10 seeds cover the clip whether or not you use its audio — there is no separate audio charge.

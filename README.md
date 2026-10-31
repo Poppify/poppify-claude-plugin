@@ -30,7 +30,7 @@ Written for the formats people actually ask for:
 
 | Component | Purpose |
 |---|---|
-| **MCP server** (`https://poppify.ai/mcp`, HTTP) | All Poppify tools: `register`, `start_session_from_photos`, `apply_session_patch`, `update_slides`, `add_slide_image`, `confirm`, `get_result`, `publish_post` (post now / schedule to connected channels, linked accounts), `portfolio` (list / switch), etc. |
+| **MCP server** (`https://poppify.ai/mcp`, HTTP) | Twelve tools, one meaning each: `get_capabilities`, `start_session`, `get_session`, `search`, `suggest`, `generate`, `edit_session` (the ONE way to change a reel), `render`, `publish` (post now / schedule to connected channels), `account` (wallet, portfolio, channels, reels), `add_media`, `submit_feedback`. Most take exactly one branch key — `generate({image:{…}})`, `search({music:{…}})`. |
 | **`/poppify:make-reel`** slash command | Guided session flow — photo-led or topic-led entry, free customization loop, paid confirm. |
 | **`/poppify:troubleshoot`** slash command | Symptom triage when a render came out wrong. |
 | **`/poppify:verify-render`** slash command | Optional (shell + ffmpeg): download + ffprobe + frame-extract verdict on a finished MP4. |
@@ -53,18 +53,18 @@ In Claude Code:
 
 That's it. After install:
 
-1. `register()` (optionally `{ label: "claude" }`) mints a wallet and returns an `apiKey` + a `signupBonusUrl` (50 free seeds, +25 per connected social account across 4 platforms → up to 150 — claim before paying).
+1. `account({register:{}})` (optionally `{ label: "claude" }`) mints a wallet and returns an `apiKey` + a `signupBonusUrl` (50 free seeds, +25 per connected social account across 4 platforms → up to 150 — claim before paying).
 2. Use the `poppify-build-reel` skill (Claude will auto-invoke when you ask it to "make a reel") to drive the rest.
 
 ## What does it cost?
 
 - **MCP install**: free
-- **All non-generation tools** (search library, apply session patches, attach audio, update slides, register, wallet balance / top-up / link, portfolio list/switch, publish + schedule): **free**
-- **`confirm` render**: 1 seed base
-- **`add_slide_image`** (Gemini): 5 seeds per image
-- **`add_soundtrack`** (ElevenLabs Music): 5 seeds per track
-- **`add_narration`** (ElevenLabs Voice): 5 seeds per batch
-- **`animate_slide`** (image-to-video): 10 seeds per live clip. Animates the subject *inside* a still (blink, breath, micro-gesture); on a live slide the clip supplies ALL the motion, camera included — no FFmpeg camera move is layered on it. On a **selling** reel (product, local business, app promo, brand identity) the moving treatment is the RECOMMENDATION, offered first with its price, and the 1-seed stills render is the cheaper alternative — `confirm` refuses with `motion_decision_unrecorded` until the choice is on record. On any other reel it stays an optional upgrade after the baseline. Cache hits via `search_live_library` are free.
+- **All non-generation tools** (search, suggest, edit_session, get_session, account — register, wallet balance / top-up / link, portfolio list/switch — and publish + schedule): **free**
+- **`render`**: 1 seed base
+- **`generate {image}`** (Gemini): 5 seeds per image
+- **`generate {music}`** (ElevenLabs Music): 5 seeds per track
+- **`generate {narration}`** (ElevenLabs Voice): 5 seeds per batch
+- **`generate {clip}`** (image-to-video): 10 seeds per live clip. Animates the subject *inside* a still (blink, breath, micro-gesture); on a live slide the clip supplies ALL the motion, camera included — no FFmpeg camera move is layered on it. On a **selling** reel (product, local business, app promo, brand identity) the moving treatment is the RECOMMENDATION, offered first with its price, and the 1-seed stills render is the cheaper alternative — `render` refuses with `motion_decision_unrecorded` until the choice is on record. On any other reel it stays an optional upgrade after the baseline. Cache hits via `search {clips}` are free.
 
 Seeds are sold at $5.99 for 100 seeds (standard pack) or $0.50 for 5 seeds (mini trial pack). 50 seeds are granted free on signup, plus 25 for each connected social account across 4 platforms — 150 in total, not 150 for one account.
 
@@ -72,10 +72,10 @@ Seeds are sold at $5.99 for 100 seeds (standard pack) or $0.50 for 5 seeds (mini
 
 Generation is never the destination — it fills in what the library can't, *inside* a reel session. Always search the library first (free); generate only when there's no good match:
 
-- **`search_visual_library`** / **`get_music_library`** — search the existing royalty-free library first. FREE. Matches at score ≥ 40 generally beat fresh AI generation.
-- **`add_slide_image`** — fill a slide with a Gemini Imagen still, 5 seeds. Workshop the prompt free via `suggest_prompt({kind:"image"})` first.
-- **`add_soundtrack`** — add an ElevenLabs Music track to the reel, 5 seeds. Workshop via `suggest_prompt({kind:"music"})` (free) first.
-- **`add_narration`** — narrate slides via ElevenLabs Voice, 5 seeds per batch. Pick a voice free via `list_voices` first.
+- **`search {images}`** / **`search {music}`** — search the existing royalty-free library first. FREE. Matches at score ≥ 40 generally beat fresh AI generation.
+- **`generate {image}`** — fill a slide with a Gemini Imagen still, 5 seeds. Workshop the prompt free via `suggest({image:{}})` first.
+- **`generate {music}`** — add an ElevenLabs Music track to the reel, 5 seeds. Workshop via `suggest({music:{}})` (free) first.
+- **`generate {narration}`** — narrate slides via ElevenLabs Voice, 5 seeds per batch. Pick a voice free via `search {voices}` first.
 
 Generated assets persist to your asset library, so they're reusable across future reels and discoverable on later searches.
 

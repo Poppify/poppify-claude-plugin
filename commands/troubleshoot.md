@@ -18,9 +18,9 @@ Invoke the `poppify-troubleshoot` skill and walk the user through:
    - Image looks wrong (or has text baked in)
    - Library search returned nothing
 
-2. **Apply the corresponding action** from the skill's decision tree. Most fixes are one tool call + re-`confirm`.
+2. **Apply the corresponding action** from the skill's decision tree. Most fixes are one tool call + re-`render`.
 
-3. **Verify the fix** — if your client has a shell with ffmpeg, `/poppify:verify-render` gives a deep check; otherwise just re-`get_result` and confirm the reported symptom is gone (e.g. audio now attached, text finalized). Verification is optional, not a gate.
+3. **Verify the fix** — if your client has a shell with ffmpeg, `/poppify:verify-render` gives a deep check; otherwise just re-`get_session` and confirm the reported symptom is gone (e.g. audio now attached, text finalized). Verification is optional, not a gate.
 
 4. **If the symptom doesn't match any category**, file via `submit_feedback({ apiKey, sessionId, frictionPoints: ["<the symptom + what you tried>"] })` — there is no `kind`/`description` field; bugs go in `frictionPoints`.
 
