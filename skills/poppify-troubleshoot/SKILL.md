@@ -73,8 +73,9 @@ If the wrong LINE came out large (editorial / lower_third), set `heroLine` on th
 
 A reel belongs to ONE brand (portfolio): the one named at `start_session` (`portfolioId`), or the wallet's active one if none was named. `publish` lists only that brand's channels and refuses others.
 
-- **The channel is on another brand** → re-render under it: `render({sessionId, portfolioId:"<that brand>"})`. Do not `account({portfolio:{action:"switch"}})` to fix one reel — it changes the default for every new session.
-- **`render` returned `portfolio_mismatch`** → the session inherited a brand that is no longer the active one. Ask the USER which brand, then `render({sessionId, portfolioId})`. Nothing was charged. Naming `portfolioId` at `start_session` avoids the question.
+- **The channel is on another brand** → a finished reel cannot change brand (its logo is on it). Make it again under that brand: `start_session` with that `portfolioId` (one render; reuse the same assets by id). Do not `account({portfolio:{action:"switch"}})` to fix one reel — it changes the default for every new session.
+- **`publish` returned `no_channels` but they have channels** → none are on this reel's brand. Connect one with the reel's id — `account({channels:{action:"connect", platform, postId}})` — and it joins this brand.
+- **`render` returned `portfolio_mismatch`** → the session inherited a brand that is no longer the active one. Ask the USER which brand, then `render({sessionId, portfolioId})` (before the first render, this works). Nothing was charged. Naming `portfolioId` at `start_session` avoids the question.
 
 ### "Render failed / seeds charged but no video"
 
