@@ -9,7 +9,7 @@ Invoke the `poppify-build-reel` skill and follow its flow:
 
 1. If the user has no `apiKey` yet, call `account({register:{}})` first (optionally `{ label: "claude" }` — there is no `source` param). Surface the `signupBonusUrl` so they can claim 50 free seeds (+25 per connected social account across 4 platforms, 150 in total) before paying.
 
-2. Pick the entry based on what the user provided:
+2. Pick the entry based on what the user provided. **Multi-brand user** (`portfolio_required`): ask which brand and pass `portfolioId` on `start_session` — the reel keeps that brand through render and publish; never `portfolio:{action:"switch"}` for one reel.
    - Photos (data URLs or http URLs) → `start_session({apiKey, photos:{userWords, photos, goal, audience?, platform?}})` — `userWords` is REQUIRED and is their brief VERBATIM, never your paraphrase
    - Topic / brand intent (no photos) → `start_session({apiKey, topic:{userWords, topic, audience, goal}})` — `userWords` REQUIRED, verbatim (no `platform` — not in the topic schema, silently dropped) then `edit_session {concept}` to pick from the 5 returned concepts. **Topic-led sessions start with NO images** — every slide's `imageUrl` is empty. You must give at least one slide an image (search the library or `generate {image}`, then `edit_session({commands:[{slide:{action:"set_image", slideIndex, imageUrl}}]})`) before `render`, or it is refused BEFORE any charge — `slides_missing_images` naming the empty shots (`topic_led_no_images` only when the deck is wholly empty). One image can serve every beat — `set_image` the same URL on each slide; captions + motion carry the variety.
 

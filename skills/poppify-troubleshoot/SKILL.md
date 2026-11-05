@@ -44,11 +44,13 @@ If `resolvedUrl` is populated but audio still missing in the MP4: open `poppify-
 
 ### "Captions don't appear on some slides"
 
-**Two possibilities**:
+**Three possibilities**:
 
 1. **Intentional** — `edit_session({commands:[{slide:{action:"set_text", slideIndex, newText:""}}]})` was called on those slides (empty string = composer skips drawtext). Check the slide's text via `get_session({sessionId, view:"plan"})` — if empty, this is the user's earlier patch landing.
 
-2. **Photo-led copywriter trip** — `start_session {photos}` ran but the inline copywriter failed silently and slides[] is empty. Falls back to concept hook + emotionalBeats (single-word labels). **Action**: call `edit_session({sessionId, commands:[{concept:{conceptIndex, overrides: {...}}}]})` to retry, then re-render.
+2. **Photo-led copywriter trip** — `start_session {photos}` ran but the inline copywriter failed silently and slides[] is empty. Falls back to concept hook + emotionalBeats (single-word labels). **Action**: call `edit_session({sessionId, commands:[{concept:{conceptIndex, feedback}}]})` to retry, then re-render.
+
+3. **The copywriter's own line was echoed back** — `set_text` with exactly the line the session already had keeps it as the script but does NOT draw it (the response says `captionNotDrawn`). Captions are opt-in; a default re-sent is not a request. **Action**: show the user the lines; after their yes, re-send with `force:true` — or send the words they want instead.
 
 ### "Caption position is wrong"
 
@@ -66,6 +68,13 @@ If the wrong LINE came out large (editorial / lower_third), set `heroLine` on th
 **Root cause**: the server holds every seed-spending call (`generate {image}`, `generate {music}`, `generate {narration}`, `generate {clip}`, `generate {text_card}` with `backgroundPrompt`) until the user's approval is on record. On third-party clients that record is `spendApproved: true` on the call; nothing was charged.
 
 **Action**: tell the user what you want to make and what it costs, wait for their yes, then re-call with `spendApproved: true`. Do not set it to get past the refusal without asking — it states that they agreed. A plan recorded with `edit_session({commands:[{patch:{plan:{approvedSeeds, steps}}}]})` also counts, within its total.
+
+### "publish doesn't list the channel I want" / "render asks which brand"
+
+A reel belongs to ONE brand (portfolio): the one named at `start_session` (`portfolioId`), or the wallet's active one if none was named. `publish` lists only that brand's channels and refuses others.
+
+- **The channel is on another brand** → re-render under it: `render({sessionId, portfolioId:"<that brand>"})`. Do not `account({portfolio:{action:"switch"}})` to fix one reel — it changes the default for every new session.
+- **`render` returned `portfolio_mismatch`** → the session inherited a brand that is no longer the active one. Ask the USER which brand, then `render({sessionId, portfolioId})`. Nothing was charged. Naming `portfolioId` at `start_session` avoids the question.
 
 ### "Render failed / seeds charged but no video"
 
