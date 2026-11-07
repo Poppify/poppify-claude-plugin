@@ -84,7 +84,7 @@ A reel belongs to ONE brand (portfolio): the one named at `start_session` (`port
 get_session({ sessionId, apiKey })
 ```
 
-If `status === "failed"`: the render error is in `errorMessage` (get_session returns no session object). Confirm seeds were refunded (`account({wallet:{action:"balance"}})` should show the seeds back) — Poppify refunds on render-error automatically. If the balance is not refunded, file via `submit_feedback`.
+If `status === "failed"`: the render error is in `errorMessage` (get_session returns no session object). A failed render is not refunded: its charge pays for the next `confirm` of the same session, so the retry costs nothing (the response says what it charged). If a retry is charged again, file via `submit_feedback`.
 
 If `status === "rendering"` for > 5 minutes: the render is genuinely stuck (rare). File via `submit_feedback({ apiKey, sessionId, frictionPoints: ["render stuck in status=rendering for >5 minutes"] })`.
 
