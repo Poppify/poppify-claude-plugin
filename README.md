@@ -1,6 +1,6 @@
 # Poppify — AI Reels Maker & Video Generator (MCP Server + Claude Code Plugin)
 
-> **Make reels worth sharing, from inside Claude.** The AI video generator and reels maker for Instagram, TikTok, YouTube Shorts and Facebook. Give it 1–10 photos or just a topic and get back a captioned 9:16 reel — **Live Motion** that animates the subject inside a still, AI-generated scenes you don't already have, cinematic camera moves, AI voiceover and music, assembled into one edit and published to your channels. **$0.06 base render. 50 free seeds on signup, +25 per connected social account (4 platforms → up to 150). No subscription.**
+> **Make reels worth sharing, from inside Claude.** The AI video generator and reels maker for Instagram, TikTok, YouTube Shorts and Facebook. Give it 1–20 photos or just a topic and get back a captioned 9:16 reel — **Live Motion** that animates the subject inside a still, AI-generated scenes you don't already have, cinematic camera moves, AI voiceover and music, assembled into one edit and published to your channels. **$0.06 base render. 50 free seeds on signup, +25 per connected social account (4 platforms → up to 150). No subscription.**
 
 ### What you can make
 
@@ -36,7 +36,7 @@ Written for the formats people actually ask for:
 | **`/poppify:verify-render`** slash command | Optional (shell + ffmpeg): download + ffprobe + frame-extract verdict on a finished MP4. |
 | **`poppify-build-reel`** skill | The canonical photo-led / topic-led flow — when to use which tool, where the free vs paid boundaries are. |
 | **`poppify-text-card`** skill | Render a pixel-perfect text card (terminal frame, code, stat callout, headline) locally via HTML/CSS + a headless browser, cross-platform. Shell-capable clients only; shell-less clients let the composer draw the caption. |
-| **`poppify-live-motion`** skill | Veo live-motion prompting playbook — plain subject animation AND first/last-frame transitions (composition-locked end frames, journey overridePrompt, failure modes). |
+| **`poppify-live-motion`** skill | Live-motion playbook — plain subject animation AND first/last-frame transitions (the server writes the direction from the user's words; composition-locked end frames, failure modes). |
 | **`poppify-render-debug`** skill | Optional (shell + ffmpeg): download the finished MP4, run ffprobe, extract frames, surface a verdict. |
 | **`poppify-troubleshoot`** skill | Decision tree: symptom → root cause → action for missing audio, wrong colors, dropped captions, stuck renders. |
 | **`poppify-schema-introspect`** skill | How to verify the deployed MCP schema when a parameter looks silently dropped. |
@@ -66,7 +66,7 @@ That's it. After install:
 - **`generate {narration}`** (ElevenLabs Voice): 5 seeds per batch
 - **`generate {clip}`** (image-to-video): 10 seeds per live clip. Animates the subject *inside* a still (blink, breath, micro-gesture); on a live slide the clip supplies ALL the motion, camera included — no FFmpeg camera move is layered on it. On a **selling** reel (product, local business, app promo, brand identity) the moving treatment is the RECOMMENDATION, offered first with its price, and the 1-seed stills render is the cheaper alternative — `render` refuses with `motion_decision_unrecorded` until the choice is on record. On any other reel it stays an optional upgrade after the baseline. Cache hits via `search {clips}` are free.
 
-Seeds are sold at $5.99 for 100 seeds (standard pack) or $0.50 for 5 seeds (mini trial pack). 50 seeds are granted free on signup, plus 25 for each connected social account across 4 platforms — 150 in total, not 150 for one account.
+Seed packs: $5.99 for 100 (standard), $10 for 200, $25 for 500, $100 for 2,000. 50 seeds are granted free on signup, plus 25 for each connected social account across 4 platforms — 150 in total, not 150 for one account.
 
 ## Generation as a workflow step
 
@@ -75,7 +75,7 @@ Generation is never the destination — it fills in what the library can't, *ins
 - **`search {images}`** / **`search {music}`** — search the existing royalty-free library first. FREE. Matches at score ≥ 40 generally beat fresh AI generation.
 - **`generate {image}`** — fill a slide with a Gemini Imagen still, 5 seeds. Workshop the prompt free via `suggest({image:{}})` first.
 - **`generate {music}`** — add an ElevenLabs Music track to the reel, 5 seeds. Workshop via `suggest({music:{}})` (free) first.
-- **`generate {narration}`** — narrate slides via ElevenLabs Voice, 5 seeds per batch. Pick a voice free via `search {voices}` first.
+- **Voiceover** — record `narrationDecision:"spoken"` and `render` narrates each shot's line itself, 5 seeds (pass `voiceId` to pick a voice). `generate {narration}` stays for a voice made ahead of render.
 
 Generated assets persist to your asset library, so they're reusable across future reels and discoverable on later searches.
 

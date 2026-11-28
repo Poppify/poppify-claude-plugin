@@ -19,10 +19,10 @@ Invoke the `poppify-render-debug` skill and follow it:
    - Duration matches the sum of per-slide durations (text-length-driven; voiceover/live clips play in full) within ±1s
 
 4. Extract sample frames at 1fps and visually verify:
-   - Caption text appears on intended slides
+   - Caption text appears only on shots whose text was set (captions are opt-in)
    - Caption color matches request
    - Caption position matches `textAnimation`
-   - Image content matches the slide's `voiceoverShort`
+   - Image content matches the shot's line, `slides[].copy`
 
 5. Produce a Markdown verdict table. Green checks → hand the URL to the user (signed URL valid ~7 days). Red checks → surface the specific failure and recommend the corresponding `/poppify:troubleshoot` path.
 

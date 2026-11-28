@@ -4,9 +4,11 @@
 # No local install, no Docker, no stdio bridge needed — Smithery clients
 # can connect directly via Streamable HTTP transport.
 #
-# Wallet setup happens inside the MCP itself: the agent calls `register()`
-# on first contact to mint an apiKey (write to ~/.poppify/key per the
-# server instructions). 50 free seeds are granted on signup, up to 150 after connecting a social account. No config
+# Wallet setup happens inside the MCP itself: the agent calls
+# `account({register:{}})` on first contact to mint an apiKey (write to
+# ~/.poppify/key per the server instructions). A new wallet has 0 seeds; the
+# 50 free seeds come from signing in with Google at the returned
+# signupBonusUrl, +25 per connected social account (up to 150). No config
 # is required in Smithery — credential management is handled per-session
 # by the MCP server's own tool surface.
 #

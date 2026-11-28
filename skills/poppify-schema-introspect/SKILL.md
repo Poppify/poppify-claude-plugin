@@ -51,7 +51,7 @@ These were silent-drop bugs that have been resolved — if you see one of them m
 
 - `edit_session {patch}.textColor` — hex color for caption text (originally dropped on the old `customize` tool)
 - `edit_session {patch}.textPosition` — `top` / `center` / `bottom`
-- `edit_session {patch}.continuousEffect` — boolean, opt-out of continuous motion
+- `edit_session {patch}.continuousEffect` — boolean, opt-in: true = one continuous motion curve across the deck (default false)
 
 If any of these are STILL missing from the live schema: the production build may be stale. File via `submit_feedback({ apiKey, frictionPoints: ["schema drift: edit_session {patch}.textColor missing from deployed schema as of <date>"] })` (there is no `kind`/`description` field — drift reports go in `frictionPoints`) so the Poppify team can investigate.
 

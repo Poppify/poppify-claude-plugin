@@ -38,18 +38,20 @@ Store the `apiKey` — every subsequent call needs it.
 
 ## Step 2 — Start a session
 
-> **Follow `playbook` when a response carries it.** Session start, `get_session view:"plan"` and
-> `edit_session {concept}` may return `playbook: {domain, version, text}`: the approach that got reels
+> **Follow `playbook` when a response carries it.** Session start and `get_session view:"plan"`
+> may return `playbook: {domain, version, text}`: the approach that got reels
 > of this kind (a product ad, a property tour, …) downloaded and posted, measured on real
 > outcomes and updated server-side. Plan by it. The user's explicit instructions still win.
 > Domain advice lives there rather than in this skill, so it never goes stale here.
 
 **Photo-led** (user has photos already):
 ```
-start_session({photos:{
-  apiKey,
+start_session({
+  apiKey,                   // top-level, NOT inside photos
+  portfolioId,              // top-level, only for a multi-brand user (below)
+  photos:{
   userWords: "...",         // REQUIRED — their brief VERBATIM, never re-worded. See below.
-  photos: [...],            // data: URLs or http(s) URLs, 1–10
+  photos: [...],            // data: URLs or http(s) URLs, 1–20
   goal: "educate" | "sell" | "connect" | "prove" | "entertain",
   audience: "...",          // optional but biases narrative meaningfully
   theme: "...",             // optional free-text intent
@@ -63,7 +65,7 @@ start_session({photos:{
 
 Returns: slides[] (each with `copy` — the shot's ONE committed line), caption, hashtags, callToAction, picked recipe, and `runtimeNote` (the runtime to quote).
 
-> **One line per shot.** The copywriter writes a short and a full version of every line; the session commits each shot to ONE of them at creation — the full line for few shots, the short one for many, a mix in between, aiming at a 20–30s reel. `slides[].copy` is that line, and it is everything at once: it sets the shot's length whether or not it is drawn, it is the caption when captions go on, and it is what `generate {narration}` speaks. Present `copy` to the user (never `voiceoverShort`), and quote `runtimeNote` — it is computed from the same line, so it is the length that renders. Rewriting a line with `set_text` changes that shot's length; say the new runtime when you do.
+> **One line per shot.** The copywriter writes a short and a full version of every line; the session commits each shot to ONE of them at creation — the full line for few shots, the short one for many, a mix in between, aiming at the reel's length. A reel with no length asked is **7–15 s**; a beat is about 1.5–3.5 s by pace (fast / medium / slow), so many photos at a slow pace may run past 15 s. Quote `runtimeNote`, never your own sum. `slides[].copy` is that line, and it is everything at once: it sets the shot's length whether or not it is drawn, it is the caption when captions go on, and it is what `generate {narration}` speaks. Present `copy` to the user (never `voiceoverShort`), and quote `runtimeNote` — it is computed from the same line, so it is the length that renders. Rewriting a line with `set_text` changes that shot's length; say the new runtime when you do.
 
 > **Which brand — name it once, at the start.** A linked wallet with 2+ portfolios gets
 > `portfolio_required` from `start_session`: ASK THE USER which brand (from
@@ -101,13 +103,13 @@ vertical for mobile"), **change it** with `edit_session({sessionId, commands:[{p
 before they pay. Never tell the user it changed without that call. Don't mix orientations: a
 16:9 still in a 9:16 session gets cropped/letterboxed, and `generate {image}` will warn.
 
-Returns 5 concept options. Pick one with `edit_session {concept}`. **A topic-led session starts with NO images** — every slide's `imageUrl` is empty. Every shot needs its own visual before `render` — otherwise confirm refuses BEFORE charging (`slides_missing_images`, naming the empty shots). The free fixes come first: remove the extra beats, or place one of their photos / a library image. The `recipeDistribution` field shows which recipes the 5 concepts span; if they collapsed off-brief (e.g. you wanted a tribute/hype angle but got all confessional), call `start_session {topic}` again with an explicit `recipe` parameter (`get_capabilities({recipes:{}})` for IDs).
+A topic session plans **ONE reel** from their words — story, shots and lines. There are no concepts to pick; do not call `edit_session {concept}` to choose one. **It starts with NO images**: the pictures it needs come back as **one priced question** (an `edit_session {choice}` / `question` block) — put it to the user as it is; their pick makes the pictures. Free alternatives first: place one of their photos or a `search {images}` match. Every shot needs its own visual before `render`, or it is refused BEFORE charging (`slides_missing_images`, naming the empty shots). If the plan is off-brief, pass an explicit `recipe` (`get_capabilities({recipes:{}})` for IDs).
 
 ### Decide FIRST: one image, or one per beat?
 
 Before generating anything, ask whether **one image can carry the whole reel**. For a single-subject / hero / cinematic reel (recipe `visualType: "hero_image"`), it usually can — the camera motion and the changing captions ARE the variety; the image stays the star. Generating four images for four beats is the wrong default — it costs 4× the seeds AND drifts the subject's identity across slides.
 
-- **One image across all beats** — the 1-seed ALTERNATIVE, not the recommendation: `generate {image}` once, then `set_image` the SAME asset id on every slide. Keep ONE `videoEffect` + `continuousEffect` on so the camera makes one continuous move (see Gotchas). 5 seeds total for imagery. When every shot is the same upload the server offers a take generated FROM that photo, cut 2–5 ways, for 10 seeds — on a selling reel lead with that and keep the continuous camera move as the cheaper option. Measured: single-photo reels were downloaded 35% of the time against 62% for two or more.
+- **One image across all beats** — the 1-seed ALTERNATIVE, not the recommendation: `generate {image}` once, then `set_image` the SAME asset id on every slide. Keep ONE `videoEffect` and set `continuousEffect: true` (opt-in) so the camera makes one continuous move (see Gotchas). 5 seeds total for imagery. On a selling reel the server offers live motion for it as one priced choice — put that to them, with the continuous camera move as the cheaper option. Measured: single-photo reels were downloaded 35% of the time against 62% for two or more.
 - **One image per beat** (only when beats are genuinely distinct scenes — before/after, multi-step, comparison): generate/search per slide. N × 5 seeds.
 
 ## Step 3 — Refine (FREE, unlimited iteration)
@@ -200,7 +202,8 @@ These cost 5 seeds each. Always workshop the prompt for free first.
 ```
 suggest({apiKey, sessionId, image:{slideIndex}})  // FREE — pass sessionId+slideIndex
                                                  //   for the slide's composer plan (or subjectDescription when no session)
-generate({apiKey, sessionId, spendApproved: true, image:{prompt, visualStyle}})  // 5 seeds — after their yes
+generate({apiKey, sessionId, spendApproved: true, image:{slideIndex, prompt, visualStyle}})  // 5 seeds — after their yes
+// slideIndex ATTACHES it to that shot in the same call — prefer this to a separate set_image.
 
 // PHOTO-LED SESSIONS GATE THIS. If the session has uploaded photos, a
 // reference-free call is refused BEFORE charging, with `reference_required`.
@@ -216,19 +219,33 @@ generate({apiKey, sessionId, spendApproved: true, image:{prompt, visualStyle}}) 
 //   default). The render canvas is fixed to the session aspect, so a still that
 //   doesn't match it is cropped — passing sessionId keeps them aligned.
 // The new image is registered in the session with an id (G1, G2 … — see the deck view).
-// Attach via edit_session({commands:[{slide:{action:"set_image", slideIndex, asset:"G1"}}]})
-//   — several at once: one {slide} command each, in the same edit_session call for several beats.
-//   For a single-image reel, set_image the SAME id on every slide.
+// Without slideIndex (a reference frame, an end-frame plate), attach later via
+//   edit_session({commands:[{slide:{action:"set_image", slideIndex, asset:"G1"}}]}).
+//   For a single-image reel, set_image the SAME id on every other slide.
+// generate {text_card} takes slideIndex the same way, and more[] for every other card in ONE call.
+// Cards MOVE by default (kinetic type, 0 seeds); still:true for a still card.
+// generate {panels} = ONE generation sliced into 4/6/9 matching shots, 5 seeds.
 
 suggest({apiKey, music:{userInput}})     // FREE — userInput = natural-language music description
-generate({apiKey, spendApproved: true, music:{prompt, durationSeconds}}) // 5 seeds, returns URL (default 30s, max 300s)
-// Then attach via edit_session({commands:[{patch:{audio:{source:"user_url", url}}}]})
+generate({apiKey, sessionId, spendApproved: true, music:{prompt}}) // 5 seeds; attached to the session
+// Length is 15 or 30 s only. Omit durationSeconds and pass sessionId: the deck's runtime picks it.
+// The track LOOPS and is trimmed to the picture — never add, cut or re-time shots to fit it.
 
-search({apiKey, voices:{}})                          // FREE voice catalog
-generate({apiKey, sessionId, spendApproved: true, narration:{voiceId}}) // 5 seeds per batch — speaks each shot's committed line
-// With sessionId, omit `scripts`: narration says what the shot says. Passing different
-// words is refused before any charge (narration_text_mismatch) — set_text the shot first.
+// VOICE: when they asked for one, record narrationDecision:"spoken" (start_session or
+// edit_session {patch}). render then narrates each shot's committed line itself, priced into
+// the render — no search {voices} / generate {narration} needed. render takes voiceId (when they
+// named a voice) and, on a third-party client, narrationApproved:true once they said yes to it.
 ```
+
+## Talking to the user
+
+- **Say "shot", never "slide".** `slide` is a parameter name; keep it in arguments. Present the plan short — one line a shot.
+- **Choices go through `edit_session {choice}`**, never a priced menu in prose. Options carry `seeds` (the total, render included) and what the pick does: `bringToLife`, `makePictures`, `keepPhotos`, `narration`. Their pick is recorded; do not re-ask.
+- **Photos or pictures.** When they have none yet, ask for 4–6 photos and always offer the alternative in the same message: "I'll make N pictures · N×5 seeds".
+- **Their storyboard binds.** A brief that lists scenes is the plan: one shot per scene, each photo appears once, and anything missing comes back as one priced question.
+- **Write the approved plan down:** `edit_session({commands:[{patch:{plan:{approvedSeeds, steps:[{step, tool, seeds, slideIndex, uses}]}}}]})`. Spend past `approvedSeeds` is refused; `uses` pins the frames a step may use.
+- **After the reel:** the download link comes first; "bring shot N to life" is the second option.
+- **Other branches:** `add_media {instagram}` (their Instagram media), `search {page}` / `add_media {page}` (preview / import a web page), `account {reels}` (their earlier reels), `start_session {post}` (reopen one so render updates it), `nextReelFrom` (the next reel after a delivered one).
 
 ## Step 5 — Verify, then confirm
 
@@ -247,6 +264,8 @@ Use `get_session({ sessionId })` to see the seed total — pre-confirm it return
 ```
 render({ sessionId, apiKey, buyerEmail })
 ```
+
+Third-party clients state the user's answers on the record with render flags, never in the turn they ask: `repeatedShotsIntended` (they asked for a picture twice), `inventedCopyApproved` (they approved lines that are not their words), `longHoldsIntended`, `liveMotionDeclined`, `narrationApproved`; `voiceId` picks the voice.
 
 Charges seeds. Render typically completes in 30–120s. Poll:
 
@@ -271,21 +290,18 @@ You do not have to classify this yourself. Read the `nextSteps` block on any ses
 
 `motion_decision_unrecorded` returns a `question` block whose options are keyed **`1`** (ship the stills, 1 seed) and **`2`** (make the live take, +10 seeds). It sets `noDefault`, so **a bare "yes" is not read as an answer** — the question is re-asked. Put both options and both prices to the user in one line and relay their key, or a phrase that names a side ("camera motion is fine", "do the live take"). On the Poppify chat their reply is read server-side. On a third-party client, record a decline as `render({ liveMotionDeclined: true })` — your statement, on the record, that they chose camera motion — and **never in the same turn you ask**.
 
-> **For before/after transformations (`endFrameUri` first/last-frame interpolation), invoke the `poppify-live-motion` skill first** — bridged renders need a composition-locked end frame and an authored journey `overridePrompt`; the auto prompt is wrong for that mode.
+> **For before/after transformations (`endFrameUri` first/last-frame interpolation), invoke the `poppify-live-motion` skill first** — it covers the composition-locked end frame. The shot is still directed by the server: pass their sentence as `userWords`.
 
-When the user wants it (same order as the server instructions' lifecycle):
-1. `suggest({sessionId, live_action:{slideIndex}})` (FREE) → pick a motion verb with the user.
-2. `suggest({sessionId, live_prompt:{slideIndex, liveAction}})` (FREE) — preview the exact Veo prompt; iterate until it reads right.
-3. `search({apiKey, clips:{imageHash?, actionKeywords:<finalized action>, durationSeconds}})` — cache hits (score ≥ 60) attach for **zero seeds**.
-4. `edit_session({commands:[{slide:{action:"set_motion_mode", slideIndex, motionMode:"live", liveAction:"<verb>", liveDurationSeconds:<4|6|8>}}]})`.
-5. `generate({sessionId, spendApproved: true, clip:{slideIndex}})` — **10 seeds** per clip, after they said yes to that price (capped 8s), or free on a cache hit. ~30–90s wall-clock.
-6. `render` again to re-render with the live slide.
+**The server writes the motion, never you.** `liveAction` is deprecated (treated as `userWords`). When the user wants it (same order as the server instructions' lifecycle):
+1. `search({apiKey, clips:{…}})` (FREE) — cache hits (score ≥ 60) attach for **zero seeds** via `liveMotionAssetId`.
+2. `edit_session({commands:[{slide:{action:"set_motion_mode", slideIndex, motionMode:"live", userWords:"<their words, verbatim>"}}]})` — optional `liveDurationSeconds` 3–15; a live scene defaults to 7 s.
+3. `suggest({sessionId, live_prompt:{slideIndex, userWords?}})` (FREE) — shows the direction the server wrote and its price. Show it; iterate with their words until it reads right.
+4. `generate({sessionId, spendApproved: true, clip:{slideIndex}})` — **10 seeds** per clip, after they said yes to that price, or free on a cache hit. ~30–90s wall-clock.
+5. `render` again to re-render with the live shot.
 
-### One take cut N ways beats N clips
+### Several shots at once
 
-If a session response or `suggest {live_action}` carries a **`stitchTheirPhotos` / `stitchOffer`**, THAT is the offer: one continuous take of their subject cut 2–5 ways — real footage — for the same **10 seeds**, not one clip per shot at 10 seeds each. Quote its `headline` and `pitch` verbatim and do not shrink it to "+10 seeds on shot 1"; an offer you paraphrase is an offer the user never got. The single-hook upgrade is the fallback rung, not the headline.
-
-Absent a stitch offer, recommend **at most one** live slide, usually the hook (slide 0) — a living subject in the first frame stops the scroll. Quote the planner's per-slide score to justify the pick.
+The server puts the choice itself — a "bring all N to life" menu (an `edit_session {choice}` / `question` with `bringToLife` options and their totals). Put it to the user as it is. Make every shot they picked in **ONE** `generate({sessionId, spendApproved: true, clip:{slideIndexes:[…]}})` — each is charged and refunded on its own. Absent a menu, recommend **at most one** live shot, usually the hook (shot 0) — a living subject in the first frame stops the scroll.
 
 ### Close the turn on the render offer
 
@@ -323,11 +339,11 @@ an audience cannot. If you find yourself calling this repeatedly and getting
 ## Gotchas worth knowing
 
 - **Don't burn seeds on text-heavy slides.** Gemini Imagen garbles literal text (terminal frames, install commands, stat callouts). For those call `generate({apiKey, sessionId, text_card:{slideIndex, text}})` — server-side, ZERO seeds, works in every client including shell-less ones. Only when the design needs pixel control (terminal frame, multi-line code) fall back to the local render in the **`poppify-text-card`** skill.
-- **Single-image reel → ONE continuous camera move.** When one image carries all slides, keep a SINGLE `videoEffect` and set `continuousEffect: true` (default `false` — you must set it). The renderer then makes one continuous move across the whole reel via a global frame offset. **Assigning a DIFFERENT effect per slide on a same-image run disables continuous smoothing** — each slide gets its own independent move and the motion visibly resets at every cut. Only use per-slide `slideEffects` when the slides have *different* images.
+- **Single-image reel → ONE continuous camera move.** When one image carries all slides, keep a SINGLE `videoEffect` and set `continuousEffect: true` (opt-in, default `false`; true = one continuous curve). The renderer then makes one continuous move across the whole reel via a global frame offset. **Assigning a DIFFERENT effect per slide on a same-image run disables continuous smoothing** — each slide gets its own independent move and the motion visibly resets at every cut. Only use per-slide `slideEffects` when the slides have *different* images.
 - **On-screen captions are OPT-IN.** Each shot's committed line (`slides[].copy`) times the shot and is what narration speaks; nothing is drawn on the picture until `edit_session({commands:[{slide:{action:"set_text", slideIndex, newText}}]})` sets it (one `{slide}` command per shot — caption text never goes inside `patch`). A deck with a script and no captions renders wordless — set the text you want shown. **Re-sending the copywriter's own line does not draw it**: it stays the script and the response carries `captionNotDrawn`. Show the user the lines; if they want them on screen as written, send the same `set_text` with `force:true`; if they want other words, send those (new words draw without `force`). Empty string = this shot left blank on purpose (allowed even when every other shot is captioned).
 - **Slide duration: two DRIVERS + two MEDIA FLOORS, no global control.** (1) Attached **voiceover** audio is an UNCONDITIONAL floor — nothing truncates it. (2) A rendered **live-motion clip** plays in full *by default*, so an 8s morph slide holds all 8s under a short caption (you do NOT pad the caption) — **but an explicit `set_duration` deliberately TRIMS it**, so a short live clip can be an edit rather than a bug. Drivers: (3) **EXPLICIT** `edit_session({commands:[{slide:{action:"set_duration", slideIndex, duration:N}}]})` on ANY slide — overrides text-length, capped **2–15s on a captioned shot and 0.5–15s on an uncaptioned one** (a fast cut is a real ask); (4) **TEXT-LENGTH** `(words/2.6)*1.2` of the shot's committed line, whether or not it is drawn; 4s for a deliberately wordless shot. Lengthen a slide: write MORE text OR use set_duration. `edit_session({commands:[{patch:{duration}}]})` is silently STRIPPED (not in the schema, so no error comes back) — no session-level control. **Use text** for normal captioned slides; **use set_duration** for text-baked cards or any precise hold.
 - **Voiceover auto-detaches when text changes.** The shot's line IS the voiceover script — generate {narration} speaks exactly `slides[].copy`. `edit_session({commands:[{slide:{action:"set_text"}}]})` on a slide with attached voiceover detaches it (old audio of wrong words). Call `generate {narration}` ONLY after text is finalized — otherwise you waste 5 seeds per text edit.
-- **Images with text already baked in (her cover, terminal screencaps, end cards)**: place the image, then record `edit_session({commands:[{asset:{action:"set", asset, attrs:{caption:"none"}}}]})` (or `role:"cover"`, which implies it) — or at least `set_text` with `newText:""`. Never put placeholder text (a space, a dot, a slogan) on a shot the user said to leave blank. Hold it with `edit_session({commands:[{slide:{action:"set_duration", slideIndex, duration:N}}]})` — set_duration works on any slide, so you no longer have to blank the caption first just to control the hold. Blank slide with no explicit duration falls back to 4s. **But not as long as you want:** a still held past ~6s is refused before charging with `still_held_too_long` (a still may run as long as its caption needs to be read, plus at most 6s beyond that; live clips are exempt). The repair is to split the time across more shots rather than stretch one picture. If the user genuinely asked for a long hold, third-party clients record that as `render({ longHoldsIntended: true })`.
+- **Images with text already baked in (her cover, terminal screencaps, end cards)**: place the image, then record `edit_session({commands:[{asset:{action:"set", asset, attrs:{caption:"none"}}}]})` (or `role:"cover"`, which implies it) — or at least `set_text` with `newText:""`. Never put placeholder text (a space, a dot, a slogan) on a shot the user said to leave blank. Hold it with `edit_session({commands:[{slide:{action:"set_duration", slideIndex, duration:N}}]})` — set_duration works on any slide, so you no longer have to blank the caption first just to control the hold. Blank slide with no explicit duration falls back to 4s. **But not as long as you want:** a photo holds at most **7 s** (or its caption's reading time plus a second, if longer); past that `render` refuses before charging with `still_held_too_long` (live clips are exempt). The repair is more shots or text cards, not one picture stretched. A reel made only of their photos holds up to 15 s a photo. If the user genuinely asked for a long hold, third-party clients record that as `render({ longHoldsIntended: true })`.
 - **Sceneboard recipes auto-lock motion across all panels** — per-slide variation is ignored when visualType is sceneboard.
 - **Library audio resolves URLs at attach time** — if `edit_session({commands:[{patch:{audio:{source:"library", assetId}}}]})` errors with "asset not found", pick a different `assetId` from `search {music}`. Once a track has been in the session it has an `M` id — put it back with `audio:{source:"library", assetId:"M2"}`.
 - **Which caption line renders large** (editorial / lower_third): the renderer picks the hero line itself and never picks a URL, domain or @handle. When the user says which line should be big ("CTA large, site smaller"), set `heroLine` on that slide; the deck view shows `large:Ln/m`. Describe sizes only as the deck view shows them.

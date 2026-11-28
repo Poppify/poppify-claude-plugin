@@ -53,7 +53,7 @@ ls /tmp/poppify-verify/frame_*.png
 
 Read each frame with the Read tool (it accepts PNG paths) and verify visually:
 
-- **Caption present?** Text should appear on most slides (recipe controls which beats get captions). Empty caption on a slide is a deliberate `set_text({newText:""})` patch — not a bug.
+- **Caption present?** Captions are opt-in: text appears only on shots whose text was set (`edit_session {slide}` set_text, or a text card). A shot with no text set renders wordless — not a bug.
 - **Caption color matches request?** If user asked for `textColor: "#FFFFFF"` and you see another color, the schema-drop bug returned — file via `submit_feedback`.
 - **Caption position matches `textAnimation`?** editorial → bottom serif lockup (small eyebrow over a gold rule, then a large hero line and a smaller support line); lower_third → broadcast plate bottom-left, lines staggering in behind a growing rule; karaoke → centred 2–3 line block with the spoken word in the accent colour. The large line should be the one the deck view showed as `large:Ln/m` (never a URL/domain).
 - **Image content matches slides[i] intent?** If a slide's `copy` says "before" but the image is the "after" frame, the visual edits queue may have applied in wrong order.

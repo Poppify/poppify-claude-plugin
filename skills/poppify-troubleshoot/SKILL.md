@@ -11,7 +11,7 @@ Find the symptom that matches, then take the suggested action. Most root causes 
 
 ### "The live-motion slide has no sound"
 
-**Most likely**: the clip genuinely has no audio stream. Veo 3.1 always generates audio, but **Seedance and Kling are video-only** — check which provider rendered it (`account {default_provider}` / `get_capabilities.pricing.live_motion.availableModels`). A video-only provider falls back to the ElevenLabs path, so that slide is silent unless you attach narration.
+**Most likely**: the clip genuinely has no audio stream. `h3-max-turbo`, `h3-max-ref` and `kling-v3` make audio, but **`seedance` and `kling` (2.1) are video-only** (`supportsAudio`) — check which provider rendered it (`account {default_provider}` / `get_capabilities.pricing.live_motion.availableModels`). A video-only provider falls back to the ElevenLabs path, so that slide is silent unless you attach narration.
 
 **Also check**: in a same-image run, several slides share one clip at different offsets and the audio is taken **once**, from the slide that starts the run. Later slides in that run are silent by design.
 
@@ -103,11 +103,11 @@ If `videoUrl` returned but the URL doesn't open: the URL has expired and Poppify
 
 **Most likely**: slide length is driven by text length OR an explicit per-slide duration. A reel shorter than expected means the slides have too little text and no explicit duration.
 
-**Action**: two levers — write more text on the short slides (`edit_session({commands:[{slide:{action:"set_text", newText:"longer text"}}]})`), OR set an explicit hold with `edit_session({commands:[{slide:{action:"set_duration", slideIndex, duration:N}}]})` (2–15s captioned, 0.5–15s uncaptioned; works on ANY slide, overrides the text-length formula). There's no session-level duration knob. Note: **voiceover audio is an unconditional floor** and is never scaled down; a live clip plays in full BY DEFAULT but an explicit `set_duration` deliberately trims it. And a still cannot simply be held: past ~6s `render` refuses with `still_held_too_long` — add shots rather than stretching one picture.
+**Action**: two levers — write more text on the short slides (`edit_session({commands:[{slide:{action:"set_text", newText:"longer text"}}]})`), OR set an explicit hold with `edit_session({commands:[{slide:{action:"set_duration", slideIndex, duration:N}}]})` (2–15s captioned, 0.5–15s uncaptioned; works on ANY slide, overrides the text-length formula). There's no session-level duration knob. Note: **voiceover audio is an unconditional floor** and is never scaled down; a live clip plays in full BY DEFAULT but an explicit `set_duration` deliberately trims it. And a still cannot simply be held: past 7 s `render` refuses with `still_held_too_long` — add shots rather than stretching one picture.
 
-### "The live-motion / morph clip is cut short" (e.g. an 8s Veo clip only plays ~2s)
+### "The live-motion / morph clip is cut short" (e.g. an 8s clip only plays ~2s)
 
-**Most likely**: on older builds the live slide followed the caption's text-length instead of the clip length, truncating the Veo clip. The duration resolver now treats a rendered live clip as a **media floor** (always plays in full), so this is fixed on current builds.
+**Most likely**: on older builds the live slide followed the caption's text-length instead of the clip length, truncating the clip. The duration resolver now treats a rendered live clip as a **media floor** (always plays in full), so this is fixed on current builds.
 
 **Action**: if a live clip is still cut short, set an explicit floor with `edit_session({commands:[{slide:{action:"set_duration", slideIndex, duration:8}}]})` on that live slide, then re-render. Do NOT try to fix it by padding the caption — the clip length binds on its own now.
 
@@ -135,7 +135,7 @@ If still nothing > score 40: fall through to `generate {image}` (5 seeds). Works
 
 These refusals happen BEFORE any seed is charged, and each names the shots involved.
 
-- **`still_held_too_long`** — a still is held past ~6s (a still may run as long as its caption needs to be read, plus at most 6s beyond; live clips are exempt). Split the time across more shots instead of stretching one picture. Only if the user actually asked for a long hold: `render({ longHoldsIntended: true })`.
+- **`still_held_too_long`** — a photo is held past 7 s (or past its caption's reading time plus a second, if longer; live clips are exempt). A reel made only of their photos may hold up to 15 s a photo. Split the time across more shots instead of stretching one picture. Only if the user actually asked for a long hold: `render({ longHoldsIntended: true })`.
 - **`motion_decision_unrecorded`** — a reel that sells something is about to ship as stills with nothing moving, and nothing on record says the USER chose that. Its `question` is keyed `1` (stills, 1 seed) / `2` (live take, +10 seeds) and sets `noDefault`, so a bare "yes" is not an answer. Put both options and both prices to them; third-party clients record a decline as `render({ liveMotionDeclined: true })`, never in the same turn they ask.
 
 - **`slides_missing_images`** — the named shots have no visual of their own. Remove the extra beats (`edit_session({commands:[{slide:{action:"remove"}}]})`), or place one of their photos / a library image by id (`edit_session({commands:[{slide:{action:"set_image", slideIndex, asset:"P2"}}]})`). Generating is one option, not the first.
@@ -148,7 +148,7 @@ These refusals happen BEFORE any seed is charged, and each names the shots invol
 
 **Otherwise most likely**: `generate {clip}` was never called, or the slide's `motionMode` wasn't set to `live` first.
 
-**Action**: `edit_session({commands:[{slide:{action:"set_motion_mode", slideIndex, motionMode:"live", liveAction:"<verb>"}}]})` THEN `generate({sessionId, clip:{slideIndex}})` (10 seeds, or free on a `search {clips}` cache hit ≥ 60). On a selling reel this is the RECOMMENDATION and comes before the stills render, not after a baseline — see `poppify-build-reel` Step 6.
+**Action**: `edit_session({commands:[{slide:{action:"set_motion_mode", slideIndex, motionMode:"live", userWords:"<their words>"}}]})` (the server writes the motion) THEN `generate({sessionId, clip:{slideIndex}})` (10 seeds, or free on a `search {clips}` cache hit ≥ 60). On a selling reel this is the RECOMMENDATION and comes before the stills render, not after a baseline — see `poppify-build-reel` Step 6.
 
 ## When to file feedback
 
@@ -165,5 +165,3 @@ submit_feedback({
 ```
 
 (There is no `kind`/`description` field — describe bugs in `frictionPoints`, improvement ideas in `suggestedImprovements`.)
-
-Don't re-file known-resolved issues — check the "Recently addressed" block in the MCP server instructions before filing.

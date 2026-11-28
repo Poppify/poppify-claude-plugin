@@ -1,0 +1,19 @@
+# Changelog
+
+## 1.1.0 — 2026-11-28
+
+Aligned with the live MCP server.
+
+- Topic sessions plan ONE reel (no 5 concepts); the pictures they need come as one priced question.
+- The server writes every shot's motion: pass the user's words as `userWords` (`liveAction` is deprecated); `suggest {live_prompt}` shows the direction and price. Interpolation is directed too; `overridePrompt` only when the directed shot is wrong.
+- Live clips 3–15 s, 7 s by default; end-frame lengths read from `get_capabilities`. Default engine h3-max-turbo; audio by provider (seedance and kling 2.1 are video-only).
+- "Bring all N to life" menu → one `generate({clip:{slideIndexes}})`; the stitch offer is gone.
+- Spoken reels: `narrationDecision:"spoken"` and `render` narrates (`voiceId`, `narrationApproved`).
+- Lengths: 7–15 s with no length asked; a photo holds at most 7 s; music is 15 or 30 s and loops.
+- 1–20 photos; `apiKey` / `portfolioId` are top-level on `start_session`; made pictures and text cards attach via `slideIndex`.
+- New: choices through `edit_session {choice}`, approved plans via `patch.plan`, render flags, and the newer branches (`generate {panels}`, `add_media {instagram}`, `search/add_media {page}`, `account {reels}`, `start_session {post}`).
+- Seed packs: $5.99/100, $10/200, $25/500, $100/2,000 (mini pack retired).
+
+## 1.0.0
+
+Initial release.
