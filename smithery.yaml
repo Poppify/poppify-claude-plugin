@@ -7,8 +7,8 @@
 # Wallet setup happens inside the MCP itself: the agent calls
 # `account({register:{}})` on first contact to mint an apiKey (write to
 # ~/.poppify/key per the server instructions). A new wallet has 0 seeds; the
-# 50 free seeds come from signing in with Google at the returned
-# signupBonusUrl, +25 per connected social account (up to 150). No config
+# 25 free seeds come from signing in with Google at the returned
+# signupBonusUrl, +25 per connected social account (up to 125). No config
 # is required in Smithery — credential management is handled per-session
 # by the MCP server's own tool surface.
 #

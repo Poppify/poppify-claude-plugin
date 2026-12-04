@@ -7,7 +7,7 @@ The user wants to create a Poppify reel. Args provided: $ARGUMENTS
 
 Invoke the `poppify-build-reel` skill and follow its flow:
 
-1. If the user has no `apiKey` yet, call `account({register:{}})` first (optionally `{ label: "claude" }` — there is no `source` param). Surface the `signupBonusUrl` so they can claim 50 free seeds (+25 per connected social account across 4 platforms, 150 in total) before paying.
+1. If the user has no `apiKey` yet, call `account({register:{}})` first (optionally `{ label: "claude" }` — there is no `source` param). Surface the `signupBonusUrl` so they can claim 25 free seeds (+25 per connected social account across 4 platforms, 125 in total) before paying.
 
 2. Pick the entry based on what the user provided. **Multi-brand user** (`portfolio_required`): ask which brand and pass `portfolioId` on `start_session` — the reel keeps that brand through render and publish; never `portfolio:{action:"switch"}` for one reel.
    - Photos (1–20, data URLs or http URLs) → `start_session({apiKey, portfolioId?, photos:{userWords, photos, goal, audience?, platform?}})` (`apiKey` / `portfolioId` are top-level) — `userWords` is REQUIRED and is their brief VERBATIM, never your paraphrase
