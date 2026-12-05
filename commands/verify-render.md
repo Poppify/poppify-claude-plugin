@@ -11,7 +11,7 @@ Invoke the `poppify-render-debug` skill and follow it:
 
 1. If args is a `sessionId`, call `get_session({ sessionId, apiKey })` to fetch the `videoUrl`. If args is already a URL, use it directly.
 
-2. Download the MP4 to `/tmp/poppify-verify/render.mp4`.
+2. Download the MP4 to `/tmp/poppify-verify/render.mp4` with `curl -sL` (the `poppify.ai/v/<jobId>` link 302-redirects to the MP4 once the reel is ready). Check `file` says "ISO Media"; if it is HTML the reel is still rendering — poll `get_session` until `complete`, then download again.
 
 3. Run `ffprobe -v error -print_format json -show_streams -show_format` and check:
    - Video stream present (h264, 720x1280, ~24fps)

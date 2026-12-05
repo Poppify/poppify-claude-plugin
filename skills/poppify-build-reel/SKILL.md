@@ -273,7 +273,16 @@ Charges seeds. Render typically completes in 30–120s. Poll:
 get_session({ sessionId, apiKey })
 ```
 
-When `status === "complete"`, you get a `videoUrl` (signed GCS URL, valid ~7 days — `videoUrlExpiresAtIso` in the response has the exact expiry). Hand it to the user right away and tell them to save it before it expires; on shell clients also `curl` a local copy as the durable backup. Don't tell the user "we emailed it" — Poppify does not email rendered reels; the URL is the only delivery surface.
+When `status === "complete"`, you get a `videoUrl` of the form `https://poppify.ai/v/<jobId>` (render() already returns it while rendering). It is the reel's stable link, kept 7 days from delivery: while the reel renders it shows a "Rendering" page; once ready it 302-redirects to the MP4. Hand it to the user right away and tell them to save it within 7 days.
+
+**Saving a local copy (shell clients):** only after `get_session` says `complete`, follow the redirect and check you got video, not the HTML page:
+
+```bash
+curl -sL "$VIDEO_URL" -o reel.mp4
+file reel.mp4 | grep -q "ISO Media" || echo "not ready — still rendering (got HTML); poll get_session again"
+```
+
+Never parse the page for an `.mp4` link — there is none; the link itself becomes the video. Don't tell the user "we emailed it" — Poppify does not email rendered reels; the URL is the only delivery surface.
 
 ## Step 6 — Live Motion (the RECOMMENDATION on a selling reel; an upgrade on everything else)
 

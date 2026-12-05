@@ -5,7 +5,7 @@ description: Verify a rendered Poppify reel by downloading the MP4, running ffpr
 
 # Verifying a Poppify render
 
-Once `get_session({ sessionId, apiKey })` returns `status: "complete"` with a `videoUrl`, run this verification BEFORE handing the URL to the user. The signed GCS URL is valid ~7 days (`videoUrlExpiresAtIso` has the exact expiry), so verify, then hand it over with the expiry note.
+Once `get_session({ sessionId, apiKey })` returns `status: "complete"` with a `videoUrl`, run this verification BEFORE handing the URL to the user. `videoUrl` is `https://poppify.ai/v/<jobId>`: a "Rendering" HTML page until the reel is ready, then a 302 redirect to the MP4, kept 7 days from delivery. Verify, then hand it over with the 7-day note.
 
 ## Prerequisites
 
@@ -19,11 +19,12 @@ If ffmpeg/ffprobe are missing: `brew install ffmpeg` on macOS, `apt-get install 
 
 ```bash
 mkdir -p /tmp/poppify-verify
-curl -sL "$VIDEO_URL" -o /tmp/poppify-verify/render.mp4
+curl -sL "$VIDEO_URL" -o /tmp/poppify-verify/render.mp4      # -L follows the redirect to the MP4
+file /tmp/poppify-verify/render.mp4                              # must say "ISO Media" (MP4)
 ls -l /tmp/poppify-verify/render.mp4   # should be ≥ 200KB for a 15s reel
 ```
 
-If the file is < 50KB, the URL is likely expired or the render produced an empty file — re-call `get_session` to confirm `status` is still `complete` and `videoUrl` is current.
+If `file` says HTML, the reel is still rendering (the link serves a "Rendering" page until then): poll `get_session` until `complete` and download again. If the MP4 is < 50KB, the render produced an empty file, or the link is past its 7 days.
 
 ## Step 2 — ffprobe for the structural verdict
 

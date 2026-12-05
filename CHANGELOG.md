@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 — 2026-12-04
+
+- How to get the finished reel: `videoUrl` is `https://poppify.ai/v/<jobId>`, a "Rendering" page until ready, then a 302 redirect to the MP4, kept 7 days. Download with `curl -sL` only after `get_session` says `complete`, and check the file is MP4 (not the HTML page). Updated `poppify-build-reel`, `poppify-render-debug` and `/poppify:verify-render`.
+
 ## 1.1.0 — 2026-11-28
 
 Aligned with the live MCP server.
