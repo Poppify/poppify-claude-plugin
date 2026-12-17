@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2 — 2026-12-17
+
+- `generate {clip}` is `generate {video}` (the live server has no `clip` branch, so the old examples failed). Without a `sessionId` it makes a standalone clip, from a photo or from words alone (text-to-video).
+- Removed "tier awareness" from `poppify-build-reel`: there is one Poppify MCP tier, and every connector has generation.
+
 ## 1.1.1 — 2026-12-04
 
 - How to get the finished reel: `videoUrl` is `https://poppify.ai/v/<jobId>`, a "Rendering" page until ready, then a 302 redirect to the MP4, kept 7 days. Download with `curl -sL` only after `get_session` says `complete`, and check the file is MP4 (not the HTML page). Updated `poppify-build-reel`, `poppify-render-debug` and `/poppify:verify-render`.

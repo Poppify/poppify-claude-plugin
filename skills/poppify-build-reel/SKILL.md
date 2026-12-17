@@ -5,9 +5,7 @@ description: Canonical photo-led / topic-led flow for the Poppify MCP. Use whene
 
 # Building a Poppify reel — the canonical flow
 
-Poppify is FREE for everything except `render` (1 seed base render) and `generate` (5 seeds each for AI image / music / voiceover; `generate {clip}` is 10 seeds per clip). You can iterate the configuration **infinitely** before render and not spend anything.
-
-> **Tier awareness — check what's doable first.** Not every Poppify connector exposes AI generation. Before using `generate {image}`, `generate {clip}`, `generate {music}`, `generate {narration}`, or `account {voice_clone}`, confirm they exist — call `get_capabilities` (it reports only what *this* tier can do) or check the tool list. If they're absent (the **composer tier**), build entirely from the user's own photos + `search {images}` / `search {clips}` / `search {music}`; never assume a generator exists.
+Poppify is FREE for everything except `render` (1 seed base render) and `generate` (5 seeds each for AI image / music / voiceover; `generate {video}` is 10 seeds per clip). You can iterate the configuration **infinitely** before render and not spend anything.
 
 > **Work from the DECK VIEW, by asset id — never by URL.** Every session response ends with a deck view: the shot list in order, each shot's asset id and filename, its flags, the music, what is *not* in the reel, and a version. Every piece of media the session has seen has a short, stable id — `P` photo, `V` uploaded video, `L` live clip, `G` generated image, `T` text card, `M` music, `N` narration. A deck view looks like this (abridged):
 >
@@ -293,7 +291,7 @@ Live Motion animates the **subject inside a still** (blink, breath, micro-gestur
 - **A reel that SELLS something** — a product, a local business, an app, a brand — leads with the MOVING treatment. Quote it first *with its price*, and offer the 1-seed stills render second, as the cheaper alternative. `render` **refuses before charging** with `motion_decision_unrecorded` until either a live clip is on the deck or the user has been offered live motion and said no. Do not plan to "render the baseline and offer live after" here: that is the refusal.
 - **Any other reel** — explainer, personal, story — keeps the old shape: cinematic baseline first, user reviews, then offer the upgrade on the slides that earn it.
 
-You do not have to classify this yourself. Read the `nextSteps` block on any session response: when the recommended tool is `generate {clip}` or `suggest {live_action}` and its `why` says the reel sells something, that is a selling reel and the order is already decided.
+You do not have to classify this yourself. Read the `nextSteps` block on any session response: when the recommended tool is `generate {video}` or `suggest {live_action}` and its `why` says the reel sells something, that is a selling reel and the order is already decided.
 
 ### Answering the refusal
 
@@ -305,16 +303,16 @@ You do not have to classify this yourself. Read the `nextSteps` block on any ses
 1. `search({apiKey, clips:{…}})` (FREE) — cache hits (score ≥ 60) attach for **zero seeds** via `liveMotionAssetId`.
 2. `edit_session({commands:[{slide:{action:"set_motion_mode", slideIndex, motionMode:"live", userWords:"<their words, verbatim>"}}]})` — optional `liveDurationSeconds` 3–15; a live scene defaults to 7 s.
 3. `suggest({sessionId, live_prompt:{slideIndex, userWords?}})` (FREE) — shows the direction the server wrote and its price. Show it; iterate with their words until it reads right.
-4. `generate({sessionId, spendApproved: true, clip:{slideIndex}})` — **10 seeds** per clip, after they said yes to that price, or free on a cache hit. ~30–90s wall-clock.
+4. `generate({sessionId, spendApproved: true, video:{slideIndex}})` — **10 seeds** per clip, after they said yes to that price, or free on a cache hit. ~30–90s wall-clock.
 5. `render` again to re-render with the live shot.
 
 ### Several shots at once
 
-The server puts the choice itself — a "bring all N to life" menu (an `edit_session {choice}` / `question` with `bringToLife` options and their totals). Put it to the user as it is. Make every shot they picked in **ONE** `generate({sessionId, spendApproved: true, clip:{slideIndexes:[…]}})` — each is charged and refunded on its own. Absent a menu, recommend **at most one** live shot, usually the hook (shot 0) — a living subject in the first frame stops the scroll.
+The server puts the choice itself — a "bring all N to life" menu (an `edit_session {choice}` / `question` with `bringToLife` options and their totals). Put it to the user as it is. Make every shot they picked in **ONE** `generate({sessionId, spendApproved: true, video:{slideIndexes:[…]}})` — each is charged and refunded on its own. Absent a menu, recommend **at most one** live shot, usually the hook (shot 0) — a living subject in the first frame stops the scroll.
 
 ### Close the turn on the render offer
 
-After a paid clip lands, `generate {clip}`'s own `nextStep` says to end the turn on `render({sessionId})` **with the price in it** — 1 seed on top of the 10 the clip just cost. Do not end on "how does the movement feel?" or any other bare aesthetic question: the measured failure is 10 seeds spent and no reel.
+After a paid clip lands, `generate {video}`'s own `nextStep` says to end the turn on `render({sessionId})` **with the price in it** — 1 seed on top of the 10 the clip just cost. Do not end on "how does the movement feel?" or any other bare aesthetic question: the measured failure is 10 seeds spent and no reel.
 
 ## Step 7 — OPTIONAL: publish or schedule (linked accounts only)
 

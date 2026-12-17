@@ -16,7 +16,7 @@ description: Playbook for Poppify Live Motion (image-to-video) — plain subject
 
 - 10 seeds/clip, never blanket-applied.
 - **On a reel that SELLS something** (product, local business, app promo, brand identity) the moving treatment is the RECOMMENDATION: offer it first with its price, the 1-seed stills render second. `render` refuses with `motion_decision_unrecorded` until the choice is on record — so "baseline first, offer live after" IS the refusal here. **On any other reel** render the cinematic baseline first, let the user review, then offer the upgrade (see `poppify-build-reel` Step 6).
-- When the server offers a **"bring all N to life"** menu (an `edit_session {choice}` / `question`), put it to the user as it is, and make the shots they picked in ONE `generate({clip:{slideIndexes:[…]}})`. Otherwise ≤1 live shot per reel, usually the hook.
+- When the server offers a **"bring all N to life"** menu (an `edit_session {choice}` / `question`), put it to the user as it is, and make the shots they picked in ONE `generate({video:{slideIndexes:[…]}})`. Otherwise ≤1 live shot per reel, usually the hook.
 - On a live slide the clip supplies **ALL** the motion, camera included — no FFmpeg camera move is layered on it. Put any camera move in the prompt.
 - `search {clips}` before generating — cache hits are free.
 
@@ -35,7 +35,7 @@ The full recipe, in order:
    > "Same camera position, same framing, same background/setting. Only *\<the delta\>* changes. Subject *\<geometric consequence of the action — e.g. two steps lower, closer to camera, larger in frame\>*."
 3. **`edit_session({commands:[{slide:{action:"set_motion_mode", slideIndex, motionMode:"live", endFrameUri, userWords:"<their sentence>", liveDurationSeconds}}]})`** — with an end frame, use a length the engine takes with a last frame: `pricing.live_motion.availableModels[].endFrameDurationBuckets` (4, 6 or 8 s on every engine today).
 4. **`suggest({sessionId, live_prompt:{slideIndex}})`** (free) — the server has directed the shot to travel to the end frame. Read it against the rules in §4.
-5. **`search {clips}`** (interpolations cache in their own slot) → **`generate({sessionId, spendApproved: true, clip:{slideIndex}})`** (10 seeds — only after the user said yes to that price).
+5. **`search {clips}`** (interpolations cache in their own slot) → **`generate({sessionId, spendApproved: true, video:{slideIndex}})`** (10 seeds — only after the user said yes to that price).
 
 ### Only when the directed shot is wrong: overridePrompt
 

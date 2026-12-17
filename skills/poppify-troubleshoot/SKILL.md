@@ -65,7 +65,7 @@ If the wrong LINE came out large (editorial / lower_third), set `heroLine` on th
 
 ### "A paid call came back `spend_not_consented`"
 
-**Root cause**: the server holds every seed-spending call (`generate {image}`, `generate {music}`, `generate {narration}`, `generate {clip}`, `generate {text_card}` with `backgroundPrompt`) until the user's approval is on record. On third-party clients that record is `spendApproved: true` on the call; nothing was charged.
+**Root cause**: the server holds every seed-spending call (`generate {image}`, `generate {music}`, `generate {narration}`, `generate {video}`, `generate {text_card}` with `backgroundPrompt`) until the user's approval is on record. On third-party clients that record is `spendApproved: true` on the call; nothing was charged.
 
 **Action**: tell the user what you want to make and what it costs, wait for their yes, then re-call with `spendApproved: true`. Do not set it to get past the refusal without asking — it states that they agreed. A plan recorded with `edit_session({commands:[{patch:{plan:{approvedSeeds, steps}}}]})` also counts, within its total.
 
@@ -144,11 +144,11 @@ These refusals happen BEFORE any seed is charged, and each names the shots invol
 
 ### "Live motion didn't apply / subject isn't moving"
 
-**FIRST, check whose footage it is.** If the shot plays a video the USER uploaded, it is already moving and there is nothing to animate — `generate {clip}` refuses with `already_their_footage` rather than spend 10 seeds replacing their own footage. `get_session` reports `slidesPlayingTheirOwnFootage` separately from `slidesAnimated`, and `get_session view:"plan"` gives `clipSource` per shot. **Never describe a user's own clip as Live Motion** — a user who declined the upgrade was once told her reel contained "2 plans animés en Live Motion".
+**FIRST, check whose footage it is.** If the shot plays a video the USER uploaded, it is already moving and there is nothing to animate — `generate {video}` refuses with `already_their_footage` rather than spend 10 seeds replacing their own footage. `get_session` reports `slidesPlayingTheirOwnFootage` separately from `slidesAnimated`, and `get_session view:"plan"` gives `clipSource` per shot. **Never describe a user's own clip as Live Motion** — a user who declined the upgrade was once told her reel contained "2 plans animés en Live Motion".
 
-**Otherwise most likely**: `generate {clip}` was never called, or the slide's `motionMode` wasn't set to `live` first.
+**Otherwise most likely**: `generate {video}` was never called, or the slide's `motionMode` wasn't set to `live` first.
 
-**Action**: `edit_session({commands:[{slide:{action:"set_motion_mode", slideIndex, motionMode:"live", userWords:"<their words>"}}]})` (the server writes the motion) THEN `generate({sessionId, clip:{slideIndex}})` (10 seeds, or free on a `search {clips}` cache hit ≥ 60). On a selling reel this is the RECOMMENDATION and comes before the stills render, not after a baseline — see `poppify-build-reel` Step 6.
+**Action**: `edit_session({commands:[{slide:{action:"set_motion_mode", slideIndex, motionMode:"live", userWords:"<their words>"}}]})` (the server writes the motion) THEN `generate({sessionId, video:{slideIndex}})` (10 seeds, or free on a `search {clips}` cache hit ≥ 60). On a selling reel this is the RECOMMENDATION and comes before the stills render, not after a baseline — see `poppify-build-reel` Step 6.
 
 ## When to file feedback
 
