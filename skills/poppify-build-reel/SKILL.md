@@ -1,6 +1,6 @@
 ---
 name: poppify-build-reel
-description: Canonical photo-led / topic-led flow for the Poppify MCP. Use whenever the user wants: a reel, short video, vertical video, Instagram reel, TikTok video, TikTok, YouTube Short, YouTube Shorts, Facebook reel, FB reel, 15-second video, 30-second video, 60-second video, photo slideshow, photo to video, animate photos, photo animation, slideshow video, social media video, content for social, brand video, product reel, ad creative for social, before/after reel, transformation video, story reel, hook video, or any vertical short-form video for IG/TikTok/YT/FB. Covers the free customization loop and the single paid confirm step. Base render = 1 seed (~$0.06). 25 free seeds on signup, +25 per connected social account across 4 platforms (up to 125). Use poppify-troubleshoot if the render comes out wrong; poppify-render-debug to verify the finished MP4.
+description: Canonical photo-led / topic-led flow for the Poppify MCP. Use whenever the user wants: a reel, short video, vertical video, Instagram reel, TikTok video, TikTok, YouTube Short, YouTube Shorts, Facebook reel, FB reel, 15-second video, 30-second video, 60-second video, photo slideshow, photo to video, animate photos, photo animation, slideshow video, social media video, content for social, brand video, product reel, ad creative for social, before/after reel, transformation video, story reel, hook video, or any vertical short-form video for IG/TikTok/YT/FB. Covers the free customization loop and the single paid confirm step. Base render = 1 seed (~$0.06). New wallets start at 0 seeds — buying happens in chat.poppify.ai (a $1.99/15-seed starter pack on the first purchase), always skippable; nothing free is ever blocked. Use poppify-troubleshoot if the render comes out wrong; poppify-render-debug to verify the finished MP4.
 ---
 
 # Building a Poppify reel — the canonical flow
@@ -30,7 +30,7 @@ If the user hasn't registered yet:
 account({register:{}})                       // optional: { label: "claude" } for provenance
 ```
 
-Returns `apiKey` and `signupBonusUrl`. **Surface the signupBonusUrl** — opening it and signing in with Google grants 25 free seeds — and connecting social accounts earns +25 each across 4 platforms, 125 in total (≈ 25 base renders, or ~1 fully-loaded reel WITH AI image + AI music + AI voiceover at ~16 seeds each). Don't ask the user to pay before they've claimed this.
+Returns `apiKey`; the new wallet starts at 0 seeds. **Surface the `buyUrl`** from the response (opens chat.poppify.ai's buy panel, `openBuyFlow: true`) and say they can skip it — a $1.99/15-seed starter pack is offered on their first purchase only. Planning, text cards, library music, downloads, publishing and scheduling are free regardless of balance; never block those on seeds.
 
 Store the `apiKey` — every subsequent call needs it.
 
