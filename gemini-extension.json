@@ -1,0 +1,11 @@
+{
+  "name": "poppify",
+  "version": "1.1.2",
+  "description": "AI reels maker and video generator: photos or a topic in, a captioned 9:16 reel out — plus standalone AI video, images, voiceover and music, published to Instagram, TikTok, YouTube Shorts and Facebook.",
+  "mcpServers": {
+    "poppify": {
+      "httpUrl": "https://poppify.ai/mcp"
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}
