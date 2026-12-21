@@ -1,6 +1,6 @@
 # Poppify — AI Reels Maker & Video Generator (MCP Server + Claude Code Plugin)
 
-> **Make reels worth sharing, from inside Claude.** The AI video generator and reels maker for Instagram, TikTok, YouTube Shorts and Facebook. Give it 1–20 photos or just a topic and get back a captioned 9:16 reel — **Live Motion** that animates the subject inside a still, AI-generated scenes you don't already have, cinematic camera moves, AI voiceover and music, assembled into one edit and published to your channels. **$0.06 base render. Starter pack $1.99 for 15 seeds on your first purchase, buying happens in chat.poppify.ai — always skippable. No subscription.**
+> **Make reels worth sharing, from inside Claude.** The AI video generator and reels maker for Instagram, TikTok, YouTube Shorts and Facebook. Give it 1–20 photos or just a topic and get back a captioned 9:16 reel — **Live Motion** that animates the subject inside a still, AI-generated scenes you don't already have, cinematic camera moves, AI voiceover and music, assembled into one edit and published to your channels. **A render is 1 seed — 4¢ on the biggest pack. Starter pack $1.99 for 30 seeds on your first purchase; buying happens in chat.poppify.ai and is always skippable. No subscription.**
 
 ### What you can make
 
@@ -10,7 +10,7 @@
 - **The edit** — frames, captions, music and voice assembled into one reel. This is the step that makes a reel rather than a pile of assets.
 - **Share on social** — publish straight to Instagram, TikTok, YouTube Shorts or Facebook. Publishing is free.
 
-[Poppify](https://poppify.ai) is an AI video generator built for reels specifically. It **composes** — FFmpeg motion, library-first asset matching, recipe-driven narrative and on-screen text — rather than hallucinating every frame, which is why a finished reel is ~$0.06 instead of dollars-per-second — the [full cost breakdown of AI video generation](https://poppify.ai/research/real-cost-ai-video-generation) shows where the difference comes from. Text-in works too: start from a topic with no photos at all and it generates the scenes.
+[Poppify](https://poppify.ai) is an AI video generator built for reels specifically. It **composes** — FFmpeg motion, library-first asset matching, recipe-driven narrative and on-screen text — rather than hallucinating every frame, which is why a finished reel is 1 seed (4¢) instead of dollars-per-second — the [full cost breakdown of AI video generation](https://poppify.ai/research/real-cost-ai-video-generation) shows where the difference comes from. Text-in works too: start from a topic with no photos at all and it generates the scenes.
 
 **Where it fits in a Claude Code stack:** pairs with [Postiz](https://github.com/gitroomhq/postiz-agent) for cross-platform scheduling and [Windsor.ai](https://github.com/windsor-ai/claude-windsor-ai-plugin) for attribution. Use [HyperFrames](https://github.com/heygen-com/hyperframes) when you want to code video in HTML.
 
@@ -66,7 +66,7 @@ That's it. After install:
 - **`generate {narration}`** (ElevenLabs Voice): 5 seeds per batch
 - **`generate {video}`** (image-to-video): 10 seeds per live clip. Animates the subject *inside* a still (blink, breath, micro-gesture); on a live slide the clip supplies ALL the motion, camera included — no FFmpeg camera move is layered on it. On a **selling** reel (product, local business, app promo, brand identity) the moving treatment is the RECOMMENDATION, offered first with its price, and the 1-seed stills render is the cheaper alternative — `render` refuses with `motion_decision_unrecorded` until the choice is on record. On any other reel it stays an optional upgrade after the baseline. Cache hits via `search {clips}` are free. With no `sessionId` it is a standalone clip: from a photo (10 seeds), or from words alone (text-to-video, the model's own price — `search {models}` lists them).
 
-Seed packs: a $1.99 starter pack for 15 seeds on your FIRST purchase only, then $10 for 200 (pack10, the default pick), $25 for 500, $100 for 2,000. No free seeds on signup — buying happens in chat.poppify.ai, opened from `buyUrl`, and is always skippable.
+Seed packs: a $1.99 starter pack for 30 seeds on your FIRST purchase only, then $10 for 200 (pack10, the default pick), $25 for 500, $100 for 2,500 (4¢ a seed). No free seeds on signup — buying happens in chat.poppify.ai, opened from `buyUrl`, and is always skippable.
 
 ## Generation as a workflow step
 
