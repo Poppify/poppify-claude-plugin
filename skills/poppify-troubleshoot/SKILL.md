@@ -11,7 +11,7 @@ Find the symptom that matches, then take the suggested action. Most root causes 
 
 ### "The live-motion slide has no sound"
 
-**Most likely**: the clip genuinely has no audio stream. `h3-max-turbo`, `h3-max-ref` and `kling-v3` make audio, but **`seedance` and `kling` (2.1) are video-only** (`supportsAudio`) — check which provider rendered it (`account {default_provider}` / `get_capabilities.pricing.live_motion.availableModels`). A video-only provider falls back to the ElevenLabs path, so that slide is silent unless you attach narration.
+**Most likely**: the clip genuinely has no audio stream. `h3-max-turbo`, `h3-max-ref` and `kling-v3` make audio, but **`seedance` and `kling` (2.1) are video-only** (`supportsAudio`) — check which model made that scene (its make order on `get_session`, the makeOrders card) and `get_capabilities.pricing.live_motion.availableModels`. A video-only provider falls back to the ElevenLabs path, so that slide is silent unless you attach narration.
 
 **Also check**: in a same-image run, several slides share one clip at different offsets and the audio is taken **once**, from the slide that starts the run. Later slides in that run are silent by design.
 
