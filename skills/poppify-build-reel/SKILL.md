@@ -24,15 +24,15 @@ Poppify is FREE for everything except `render` (1 seed base render) and `generat
 
 ## Step 1 — Mint a wallet (one-time, free)
 
-If the user hasn't registered yet:
+If the connector is not signed in yet:
 
 ```
-account({register:{}})                       // optional: { label: "claude" } for provenance
+account({register:{}})
 ```
 
-Returns `apiKey`; the new wallet starts at 0 seeds. **Surface the `buyUrl`** from the response (opens chat.poppify.ai's buy panel, `openBuyFlow: true`) and say they can skip it — a $1.99/15-seed starter pack is offered on their first purchase only. Planning, text cards, library music, downloads, publishing and scheduling are free regardless of balance; never block those on seeds.
+Returns `signInUrl` and a short `code` — no wallet exists until the person signs in with Google there (it finds their existing wallet if they have one). Show the link, then `account({wallet:{action:"link", code}})` returns the `apiKey`. In Claude Code and claude.ai, signing the connector in with Google (`/mcp` → Authenticate) needs no key at all.
 
-Store the `apiKey` — every subsequent call needs it.
+Keep the `apiKey` for this conversation and pass it on every call — **never write it to a file on their machine**. Planning, Motion cards, library music, downloads, publishing and scheduling are free at 0 seeds; never block those on seeds. Seeds are only offered when they pick a step that needs them.
 
 ## Step 2 — Start a session
 

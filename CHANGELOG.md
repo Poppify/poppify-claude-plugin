@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3 — 2026-12-23
+
+- No credential on the user's machine: the skills (and the server's instructions) never read or write the apiKey in a file. Sign the connector in with Google, or keep the key for the conversation.
+- Sign-in flow: `account({register:{}})` returns a Google sign-in link; `account({wallet:{action:"link", code}})` returns the key. No anonymous wallets.
+- Retired `smithery.yaml` (Smithery closed Oct 2026).
+- Branding: AI Video, Motion, Slides.
+
 ## 1.1.2 — 2026-12-17
 
 - `generate {clip}` is `generate {video}` (the live server has no `clip` branch, so the old examples failed). Without a `sessionId` it makes a standalone clip, from a photo or from words alone (text-to-video).
