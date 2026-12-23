@@ -53,7 +53,7 @@ In Claude Code:
 
 That's it. After install:
 
-1. `account({register:{}})` (optionally `{ label: "claude" }`) mints a wallet and returns an `apiKey`. New wallets start at 0 seeds — the response's `buyUrl` opens chat.poppify.ai's buy panel (skippable); everything free (planning, text cards, library music, downloads, publishing, scheduling) works either way.
+1. `account({register:{}})` returns a Google sign-in link (`signInUrl`) and a short code — no wallet exists until you sign in. Sign in there, then `account({wallet:{action:"link", code}})` returns your `apiKey` — the same wallet on every surface (chat.poppify.ai, the app, every agent). Everything free (planning, Motion cards, library music, downloads, publishing, scheduling) works at 0 seeds.
 2. Use the `poppify-build-reel` skill (Claude will auto-invoke when you ask it to "make a reel") to drive the rest.
 
 ## What does it cost?
@@ -88,6 +88,33 @@ claude mcp add --transport http poppify https://poppify.ai/mcp
 ```
 
 You'll get the same tool surface, but Claude won't have the pre-loaded knowledge about when to call which tool or how to verify the finished video.
+
+## Use it in OpenCode, Codex, Cursor and other agents
+
+Poppify is a remote MCP server (`https://poppify.ai/mcp`), so any MCP client can use it — it is a **connector (MCP server), not a model provider**: your agent keeps its own model and calls Poppify's tools.
+
+**OpenCode** — add it to `opencode.json` in your project, or `~/.config/opencode/opencode.json`. The key is `"mcp"`, not `"mcpServers"`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "poppify": {
+      "type": "remote",
+      "url": "https://poppify.ai/mcp",
+      "enabled": true
+    }
+  }
+}
+```
+
+Start a **new** OpenCode session (servers load at startup), then run `opencode mcp list` — it should show `✓ poppify connected`. Ask: *"make me a 20-second reel about my product launch"* — the agent signs you in with Google once (`account({register:{}})` → sign-in link), plans free, shows the price in seeds before anything is made, and can post to Instagram, YouTube and Facebook. Works with OpenCode V1 and V2. Full guide: [poppify.ai/mcp/opencode](https://poppify.ai/mcp/opencode).
+
+**Codex** — `codex mcp add poppify --url https://poppify.ai/mcp`. Guide: [poppify.ai/mcp/codex](https://poppify.ai/mcp/codex).
+
+**Cursor, Windsurf, Zed, Antigravity and any other MCP client** — add a remote (streamable HTTP) server at `https://poppify.ai/mcp`. Guides: [poppify.ai/mcp/others](https://poppify.ai/mcp/others), [poppify.ai/mcp/antigravity](https://poppify.ai/mcp/antigravity).
+
+What it makes, in three families: **AI Video** (Veo, Kling, Seedance, Wan, MiniMax — OpenMediaRouter sends each shot to the cheapest model that can do it), **Motion** (kinetic typography cards — free) and **Slides** (your photos with camera moves, captions and music).
 
 ## Updates
 
