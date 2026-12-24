@@ -28,5 +28,5 @@ Add a remote (streamable HTTP) server named `poppify` at `https://poppify.ai/mcp
 ## After connecting
 
 1. Call `get_capabilities` to see the three families — AI Video, Motion, Slides — and what each costs.
-2. The first paid step returns a Google sign-in link (`account({register:{}})` → `signInUrl`). The user signs in once; then `account({wallet:{action:"link", code}})` returns the `apiKey` to pass on later calls.
+2. Sign in with Google once. Claude Code and claude.ai do it through the connector: the first tool call answers 401 "needs authentication" — in Claude Code run `/mcp` → poppify → Authenticate — and every later call carries the account, with no `apiKey` to pass. Clients without OAuth: `account({register:{}})` returns a sign-in link (`signInUrl`) and a code; after the user signs in, `account({wallet:{action:"link", code}})` returns the `apiKey` to pass on every later call.
 3. Planning, Motion cards, library music, publishing and scheduling are free; generation is priced in seeds and shown before anything is made.

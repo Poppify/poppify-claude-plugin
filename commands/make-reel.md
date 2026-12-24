@@ -7,7 +7,7 @@ The user wants to create a Poppify reel. Args provided: $ARGUMENTS
 
 Invoke the `poppify-build-reel` skill and follow its flow:
 
-1. If the user has no `apiKey` yet, call `account({register:{}})` first (optionally `{ label: "claude" }` — there is no `source` param). The new wallet starts at 0 seeds; surface the response's `buyUrl` (opens chat.poppify.ai's buy panel — a $1.99/15-seed starter pack on their first purchase, skippable) before any paid step.
+1. If a call answers "needs authentication", ask the user to run `/mcp` → poppify → Authenticate and sign in with Google once; the connector then carries their account on every call (no `apiKey` to pass). A new wallet starts at 0 seeds; planning is free, and a paid step offers chat.poppify.ai's buy link (`buyUrl` — a $1.99/30-seed starter pack on their first purchase, skippable).
 
 2. Pick the entry based on what the user provided. **Multi-brand user** (`portfolio_required`): ask which brand and pass `portfolioId` on `start_session` — the reel keeps that brand through render and publish; never `portfolio:{action:"switch"}` for one reel.
    - Photos (1–20, data URLs or http URLs) → `start_session({apiKey, portfolioId?, photos:{userWords, photos, goal, audience?, platform?}})` (`apiKey` / `portfolioId` are top-level) — `userWords` is REQUIRED and is their brief VERBATIM, never your paraphrase

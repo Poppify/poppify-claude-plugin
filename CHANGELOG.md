@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4 — 2026-12-24
+
+- Claude Code signs in with Google once, like claude.ai: a tool call with no sign-in answers "needs authentication" (`/mcp` → poppify → Authenticate), and the connector then carries the account on every call — no `apiKey` for the agent to carry or drop. The `register` → `link` code flow stays for clients without OAuth.
+- `publish` with no reel named answers the next step (make one first, or which of your reels) instead of an error.
+
 ## 1.1.3 — 2026-12-23
 
 - No credential on the user's machine: the skills (and the server's instructions) never read or write the apiKey in a file. Sign the connector in with Google, or keep the key for the conversation.

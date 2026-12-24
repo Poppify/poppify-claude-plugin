@@ -53,7 +53,7 @@ In Claude Code:
 
 That's it. After install:
 
-1. `account({register:{}})` returns a Google sign-in link (`signInUrl`) and a short code — no wallet exists until you sign in. Sign in there, then `account({wallet:{action:"link", code}})` returns your `apiKey` — the same wallet on every surface (chat.poppify.ai, the app, every agent). Everything free (planning, Motion cards, library music, downloads, publishing, scheduling) works at 0 seeds.
+1. Sign in with Google once: the first tool call answers "needs authentication" — run `/mcp`, pick **poppify**, choose **Authenticate**, and sign in in the browser. From then on every call carries your account (no API key to copy or paste); it is the same wallet on every surface (chat.poppify.ai, the app, every agent), and signing in finds your existing one if you have it. Everything free (planning, Motion cards, library music, downloads, publishing, scheduling) works at 0 seeds.
 2. Use the `poppify-build-reel` skill (Claude will auto-invoke when you ask it to "make a reel") to drive the rest.
 
 ## What does it cost?

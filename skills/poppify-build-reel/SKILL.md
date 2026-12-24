@@ -30,9 +30,9 @@ If the connector is not signed in yet:
 account({register:{}})
 ```
 
-Returns `signInUrl` and a short `code` — no wallet exists until the person signs in with Google there (it finds their existing wallet if they have one). Show the link, then `account({wallet:{action:"link", code}})` returns the `apiKey`. In Claude Code and claude.ai, signing the connector in with Google (`/mcp` → Authenticate) needs no key at all.
+**In Claude Code and claude.ai you never reach this.** A tool call with no sign-in answers 401 "needs authentication"; tell the user to run `/mcp` → poppify → Authenticate (Claude Code) or reconnect the Poppify connector (claude.ai) and sign in with Google. After that the connector carries their account on every call — leave `apiKey` out of the examples below.
 
-Keep the `apiKey` for this conversation and pass it on every call — **never write it to a file on their machine**. Planning, Motion cards, library music, downloads, publishing and scheduling are free at 0 seeds; never block those on seeds. Seeds are only offered when they pick a step that needs them.
+Other clients (no OAuth): it returns `signInUrl` and a short `code` — no wallet exists until the person signs in with Google there (it finds their existing wallet if they have one). Show the link, then `account({wallet:{action:"link", code}})` returns the `apiKey`. Keep it for this conversation and pass it on EVERY call — a call that leaves it off answers `registration_required` — and **never write it to a file on their machine**. Planning, Motion cards, library music, downloads, publishing and scheduling are free at 0 seeds; never block those on seeds. Seeds are only offered when they pick a step that needs them.
 
 ## Step 2 — Start a session
 
