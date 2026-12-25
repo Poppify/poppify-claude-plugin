@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="assets/hero-anime.gif" width="240" alt="A 6-second anime clip made from one prompt with Kling 4.5 Preview on Poppify"/>
-  <br/><sub>One prompt → this anime clip, Kling 4.5 Preview, 45 seeds. <a href="https://poppify.ai/video">See the same prompt on five models →</a></sub>
+  <br/><sub>One prompt → this anime clip on Kling 4.5 Preview, priced before it was made. <a href="https://poppify.ai/video">See the same prompt on five models →</a></sub>
 </p>
 
 <p align="center"><b>⭐ If Poppify saves you time or money, star this repo</b> — it's how other agent users find it.</p>
@@ -22,19 +22,11 @@ Planning, Motion cards, library music, downloads, publishing and scheduling are 
 
 ## What it costs
 
-Prices come from the live catalogue (`search {models}` lists every model with its price); a seed is 4–6.6¢ depending on the pack.
+**Our goal is the lowest price for what your ask needs.** Prices are dynamic: they follow each model's live supplier price, and the router always picks the cheapest model that can do *all* of what you asked. You see the model and the exact price in seeds on the card before anything is made — nothing is charged until you say yes.
 
-| You ask for | Router's pick | Seeds |
-|---|---|---|
-| A short AI video from a photo | MiniMax Hailuo 02 Fast, 6 s | from **5** |
-| An anime clip from words, draft quality | Kling 4.5 Preview, 480p, 6 s | **12** (1080p: 45) |
-| A poster with exact lettering | Ideogram v4 | **1** |
-| A photoreal picture | Nano Banana 3 | **2** |
-| A voiceover, any of 37+ languages | Gemini 3.8 Flash TTS / ElevenLabs v4 | **1–3** per 1,000 characters |
-| A soundtrack | ElevenLabs Music (MiniMax backup) | **3** per 30 s |
-| A finished reel (the edit: shots, captions, music, voice) | — | **1** to render |
-
-Seed packs: $1.99 for 30 (first purchase), then $10 for 200, $25 for 500, $100 for 2,500. No subscription.
+- Live prices for every model: `search {models}` (video, image, speech or music) or [poppify.ai/pricing](https://poppify.ai/pricing).
+- Free: planning, Motion cards, library music, downloads, publishing and scheduling.
+- Seeds come in packs, no subscription; the bigger the pack, the cheaper the seed.
 
 ## What you can make
 
@@ -89,10 +81,10 @@ That's it. After install:
 - **MCP install**: free
 - **All non-generation tools** (search, suggest, edit_session, get_session, account — register, wallet balance / top-up / link, portfolio list/switch — and publish + schedule): **free**
 - **`render`**: 1 seed base
-- **`generate {image}`**: routed to the cheapest picture model that can make it — Ideogram v4 1 seed, Nano Banana 3 2, Seedream 2, Nano Banana 2 3 (1K)
-- **`generate {music}`**: ElevenLabs Music (MiniMax Music 3 as backup), 3 seeds per started 30 s, made at the length you ask
-- **`generate {narration}`**: 1–3 seeds per started 1,000 characters (Gemini 3.8 Flash TTS 1, ElevenLabs v4 turbo 2, v4 3); pass `model` to choose
-- **`generate {video}`**: each model's own catalogue price for its length and resolution (from 5 seeds). Animates the subject *inside* a still (blink, breath, micro-gesture); on a live slide the clip supplies ALL the motion, camera included — no FFmpeg camera move is layered on it. On a **selling** reel (product, local business, app promo, brand identity) the moving treatment is the RECOMMENDATION, offered first with its price, and the 1-seed stills render is the cheaper alternative — `render` refuses with `motion_decision_unrecorded` until the choice is on record. On any other reel it stays an optional upgrade after the baseline. Cache hits via `search {clips}` are free. With no `sessionId` it is a standalone clip: from a photo (10 seeds), or from words alone (text-to-video, the model's own price — `search {models}` lists them). Standalone only: `polish:false` sends your prompt as written, with no Neon additions. **OpenMediaRouter** — pass `provider` (a curated model) or `model` (an open fal-catalogue endpoint id) together with `maxSeeds` (a whole-seed price ceiling) and it executes AT ONCE, no approval-card round trip, as long as that model can do the ask at or under that price; over price, or if it can't, you get the normal approval card instead, nothing charged.
+- **`generate {image}`**: routed to the cheapest picture model that can make it (Nano Banana, Seedream, Ideogram), priced live
+- **`generate {music}`**: ElevenLabs Music (MiniMax Music 3 as backup), priced per started 30 s, made at the length you ask
+- **`generate {narration}`**: priced per started 1,000 characters on the cheapest voice model for the language; pass `model` to choose
+- **`generate {video}`**: each model's live catalogue price for its length and resolution. Animates the subject *inside* a still (blink, breath, micro-gesture); on a live slide the clip supplies ALL the motion, camera included — no FFmpeg camera move is layered on it. On a **selling** reel (product, local business, app promo, brand identity) the moving treatment is the RECOMMENDATION, offered first with its price, and the 1-seed stills render is the cheaper alternative — `render` refuses with `motion_decision_unrecorded` until the choice is on record. On any other reel it stays an optional upgrade after the baseline. Cache hits via `search {clips}` are free. With no `sessionId` it is a standalone clip: from a photo or from words alone (text-to-video), at the model's live price — `search {models}` lists them. Standalone only: `polish:false` sends your prompt as written, with no Neon additions. **OpenMediaRouter** — pass `provider` (a curated model) or `model` (an open fal-catalogue endpoint id) together with `maxSeeds` (a whole-seed price ceiling) and it executes AT ONCE, no approval-card round trip, as long as that model can do the ask at or under that price; over price, or if it can't, you get the normal approval card instead, nothing charged.
 
 Seed packs: a $1.99 starter pack for 30 seeds on your FIRST purchase only, then $10 for 200 (pack10, the default pick), $25 for 500, $100 for 2,500 (4¢ a seed). No free seeds on signup — buying happens in chat.poppify.ai, opened from `buyUrl`, and is always skippable.
 
@@ -101,9 +93,9 @@ Seed packs: a $1.99 starter pack for 30 seeds on your FIRST purchase only, then 
 Generation is never the destination — it fills in what the library can't, *inside* a reel session. Always search the library first (free); generate only when there's no good match:
 
 - **`search {images}`** / **`search {music}`** — search the existing royalty-free library first. FREE. Matches at score ≥ 40 generally beat fresh AI generation.
-- **`generate {image}`** — fill a slide with a routed still (1–3 seeds). Workshop the prompt free via `suggest({image:{}})` first.
-- **`generate {music}`** — add a music track to the reel, 3 seeds per 30 s. Workshop via `suggest({music:{}})` (free) first.
-- **Voiceover** — record `narrationDecision:"spoken"` and `render` narrates each shot's line itself, 1–3 seeds per 1,000 characters (pass `voiceId` to pick a voice). `generate {narration}` stays for a voice made ahead of render.
+- **`generate {image}`** — fill a slide with a routed still, priced live. Workshop the prompt free via `suggest({image:{}})` first.
+- **`generate {music}`** — add a music track to the reel, priced per 30 s. Workshop via `suggest({music:{}})` (free) first.
+- **Voiceover** — record `narrationDecision:"spoken"` and `render` narrates each shot's line itself, priced per 1,000 characters (pass `voiceId` to pick a voice). `generate {narration}` stays for a voice made ahead of render.
 
 Generated assets persist to your asset library, so they're reusable across future reels and discoverable on later searches.
 
